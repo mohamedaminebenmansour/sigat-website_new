@@ -120,7 +120,8 @@ SIGAT's work is ~70 % pipe installation, so the page shows **how a water main is
 
 ## Open items
 - `SAMPLE_DATA = true` shows "Données indicatives" on references and careers: set false once real data is in.
-- TODO from SIGAT: real phone, legal ids (RNE, matricule fiscal, capital, gérant, host), real references (client, value band, status), real openings, company profile PDF, form endpoint, domain (then add Sitemap to `public/robots.txt` and an absolute og:image).
+- TODO from SIGAT: real phone, legal ids (RNE, matricule fiscal, capital, gérant, host), real references (client, value band, status), real openings, company profile PDF, form endpoint.
+- Domain: **https://www.sigatbusiness.com** is the one address (`SITE_ORIGIN` in `seo.service.ts`; `public/.htaccess` 301s http and the bare domain there; AutoSSL cert `*.sigatbusiness.com`). `public/sitemap.xml` is hand-written: add new pages/projects to it. Company JSON-LD is in `src/index.html`; add `telephone` once the real phone is known.
 - E-mail is `sigatsigat93@gmail.com` (verified). WhatsApp links to /contact until the phone is set. Social channels are Facebook (real page), LinkedIn, WhatsApp, e-mail and location only; there is no Instagram, TikTok or YouTube.
 - Projects 2–6 still use Unsplash stock photos (`imageUrl`). Replace them with real SIGAT field photos (`media.cover`).
 - Next pages to bring into the system: Expertise, Projects (pipe joints, water hero, hand-off colours).

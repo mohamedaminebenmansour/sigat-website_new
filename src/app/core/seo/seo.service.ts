@@ -1,9 +1,13 @@
+import { DOCUMENT } from '@angular/common';
 import { DestroyRef, Injectable, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Meta, Title } from '@angular/platform-browser';
 import { NavigationEnd, Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { filter } from 'rxjs';
+
+/** The one public address (https + www); http and the bare domain 301 here (public/.htaccess). */
+export const SITE_ORIGIN = 'https://www.sigatbusiness.com';
 
 const PAGES = ['home', 'about', 'expertise', 'projects', 'hse', 'partnerships', 'careers', 'legal', 'contact', 'capabilities', 'media'];
 
@@ -18,6 +22,7 @@ export class SeoService {
   private readonly meta = inject(Meta);
   private readonly router = inject(Router);
   private readonly i18n = inject(TranslateService);
+  private readonly doc = inject(DOCUMENT);
   private started = false;
 
   init(destroyRef: DestroyRef): void {
@@ -31,6 +36,10 @@ export class SeoService {
   private apply(): void {
     const seg = this.router.url.split(/[?#]/)[0].split('/')[1] || 'home';
     const page = PAGES.includes(seg) ? seg : 'home';
+    const path = this.router.url.split(/[?#]/)[0];
+    const url = SITE_ORIGIN + (path === '/' ? '/home' : path);
+    this.setCanonical(url);
+    this.meta.updateTag({ property: 'og:url', content: url });
     this.i18n.get([`seo_${page}_t`, `seo_${page}_d`]).subscribe(tr => {
       const t = tr[`seo_${page}_t`], d = tr[`seo_${page}_d`];
       const full = page === 'home' ? t : `${t} | SIGAT`;
@@ -41,5 +50,16 @@ export class SeoService {
       const lang = this.i18n.getCurrentLang() ?? 'fr';
       this.meta.updateTag({ property: 'og:locale', content: lang === 'ar' ? 'ar_TN' : lang === 'en' ? 'en_US' : 'fr_TN' });
     });
+  }
+
+  /** <link rel="canonical">: tells Google which address is the real one for this page. */
+  private setCanonical(url: string): void {
+    let link = this.doc.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!link) {
+      link = this.doc.createElement('link');
+      link.rel = 'canonical';
+      this.doc.head.appendChild(link);
+    }
+    link.href = url;
   }
 }

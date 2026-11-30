@@ -2,10 +2,14 @@
 
 RewriteEngine On
 
-# --- Force HTTPS: remove the "#" from the 2 lines below ONLY after your SSL
-# --- certificate is active (cPanel > SSL/TLS Status shows a green lock).
-# RewriteCond %{HTTPS} off
-# RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+# --- One address only: https://www.sigatbusiness.com (Google sees a single site)
+# --- http://...  and  sigatbusiness.com  (no www)  both go there with a 301.
+# --- The SSL certificate (*.sigatbusiness.com, cPanel AutoSSL) covers www.
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+RewriteRule ^ https://www.sigatbusiness.com%{REQUEST_URI} [L,R=301]
+RewriteCond %{HTTP_HOST} !^www\. [NC]
+RewriteRule ^ https://www.sigatbusiness.com%{REQUEST_URI} [L,R=301]
 
 # Real files and folders are served as they are
 RewriteCond %{REQUEST_FILENAME} -f [OR]
@@ -17,7 +21,9 @@ RewriteRule ^ index.html [L]
 
 # index.html must never be cached, so visitors always get the latest version
 <IfModule mod_headers.c>
-  <FilesMatch "index\.html$">
+  # Browsers remember to use https only (1 year)
+  Header always set Strict-Transport-Security "max-age=31536000" env=HTTPS
+  <FilesMatch "\.(html|xml|txt)$">
     Header set Cache-Control "no-cache, no-store, must-revalidate"
   </FilesMatch>
   <FilesMatch "\.(js|css|webp|png|jpg|jpeg|svg|woff2?|mp4)$">
