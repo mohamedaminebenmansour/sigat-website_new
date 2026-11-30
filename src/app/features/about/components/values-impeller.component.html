@@ -1,0 +1,84 @@
+<section #sec class="vi" [class.vi--multiply]="blendWhite()" [class.vi--feed]="riserX() !== null"
+         [class.vp--feed]="riserX() !== null" [class.vp--head-right]="(riserX() ?? 1) < 0.42" [attr.id]="sectionId()">
+  <!-- Home: the glass rising main from the water ring up to the logo's J (section coordinates) -->
+  <canvas #pipe class="vi__pipe" aria-hidden="true"></canvas>
+  <div class="hx-container vi__head vp__head hx-reveal" hxReveal>
+    <p class="hx-eyebrow">{{ 'about_values_title' | translate }}</p>
+    <h2 class="hx-h2 hx-display">{{ 'values_subtitle' | translate }}</h2>
+    <p class="hx-lead hx-lead--dark">{{ 'values_intro' | translate }}</p>
+  </div>
+
+  <div #stage class="vi__stage" (pointerleave)="hover.set(-1)">
+    <!-- 1 · pool + drawn current (turns with the vortex) -->
+    <canvas #back class="vi__cv vi__cv--back" aria-hidden="true"></canvas>
+
+    <!-- 2 · water vortex image (VORTEX_SPEED) -->
+    <div #vortex class="vi__layer vi__vortex" aria-hidden="true">
+      @if (!vortexFailed()) {
+        <img [src]="vortexSrc" alt="" decoding="async" (error)="vortexFailed.set(true)" />
+      }
+    </div>
+
+    <!-- 3 · fixed shadow, impeller (IMPELLER_SPEED), fixed glare -->
+    <span class="vi__shadow" aria-hidden="true"></span>
+    <div #rotor class="vi__layer vi__rotor" aria-hidden="true">
+      @if (!impellerFailed()) {
+        <img [src]="impellerSrc" alt="" decoding="async" (error)="impellerFailed.set(true)" />
+      } @else {
+        <!-- fallback: drawn rotor, mirrored so its blades curve like the artwork's -->
+        <svg viewBox="-100 -100 200 200" focusable="false">
+          <defs>
+            <linearGradient id="vi-blade" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#7cc8ff" /><stop offset=".45" stop-color="#2475d6" /><stop offset="1" stop-color="#0b3c86" />
+            </linearGradient>
+            <linearGradient id="vi-rim" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#f5f9fc" /><stop offset=".4" stop-color="#9fb1c4" /><stop offset=".7" stop-color="#e3ebf3" /><stop offset="1" stop-color="#6c7e92" />
+            </linearGradient>
+            <radialGradient id="vi-hub" cx="-5" cy="-6" r="24" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#ffffff" /><stop offset=".35" stop-color="#dbe3eb" /><stop offset=".75" stop-color="#a6b4c3" /><stop offset="1" stop-color="#66788b" />
+            </radialGradient>
+          </defs>
+          <g transform="scale(1.62) scale(-1, 1)">
+            @for (a of bladeAngles; track a) {
+              <g [attr.transform]="'rotate(' + a + ')'">
+                <path [attr.d]="blade.d" fill="url(#vi-blade)" stroke="url(#vi-rim)" stroke-width="1.5" stroke-linejoin="round" />
+                <path [attr.d]="blade.edge" fill="none" stroke="rgba(190,232,255,.75)" stroke-width="1" stroke-linecap="round" />
+              </g>
+            }
+            <circle r="21" fill="url(#vi-hub)" stroke="#5c6e81" stroke-width="1" />
+            @for (m of brushed; track m.r) {
+              <circle [attr.r]="m.r" fill="none" [attr.stroke]="m.c" [attr.stroke-opacity]="m.o" stroke-width=".6" />
+            }
+            <circle r="5" fill="#3a4b5d" />
+          </g>
+        </svg>
+      }
+    </div>
+    <span class="vi__glare" aria-hidden="true"></span>
+
+    <!-- 4 · spray -->
+    <canvas #front class="vi__cv vi__cv--front" aria-hidden="true"></canvas>
+
+    <!-- 5 · the values: free-floating droplets (positioned, never rotated → always upright) -->
+    @for (v of values; track v.id; let i = $index) {
+      <button #drop type="button" class="vi__drop" [class.is-on]="focus() === i" [class.is-hover]="hover() === i"
+              [attr.aria-pressed]="focus() === i"
+              (mouseenter)="hover.set(i)" (mouseleave)="hover.set(-1)"
+              (focus)="hover.set(i)" (blur)="hover.set(-1)" (click)="hover.set(i)">
+        <i [class]="v.icon" aria-hidden="true"></i>
+        <span>{{ v.titleKey | translate }}</span>
+      </button>
+    }
+  </div>
+
+  <div class="vp__panel" aria-live="polite">
+    <span class="vp__ptile" aria-hidden="true"><i [class]="values[focus()].icon"></i></span>
+    <div class="vp__pbody">
+      <p class="vp__pidx">{{ (focus() + 1).toString().padStart(2, '0') }} <span>/ {{ values.length.toString().padStart(2, '0') }}</span></p>
+      <h3 class="hx-display">{{ values[focus()].titleKey | translate }}</h3>
+      <p>{{ values[focus()].descriptionKey | translate }}</p>
+    </div>
+    <span class="vp__dots" aria-hidden="true">@for (v of values; track v.id; let i = $index) { <i [class.is-on]="i === focus()"></i> }</span>
+  </div>
+  <p class="vp__hint">{{ 'hx_pump_hint' | translate }}</p>
+</section>

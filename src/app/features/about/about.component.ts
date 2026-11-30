@@ -4,7 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { StatCounterComponent } from '../../shared/components/stat-counter.component';
 import { CompanyStoryComponent } from './components/company-story.component';
 import { MissionVisionComponent } from './components/mission-vision.component';
-import { ValuesPumpComponent } from './components/values-pump.component';
+import { ValuesImpellerComponent } from './components/values-impeller.component';
 import { LeadershipComponent } from './components/leadership.component';
 import { GeographicPresenceComponent } from './components/geographic-presence.component';
 
@@ -17,7 +17,7 @@ import { GeographicPresenceComponent } from './components/geographic-presence.co
     StatCounterComponent,
     CompanyStoryComponent,
     MissionVisionComponent,
-    ValuesPumpComponent,
+    ValuesImpellerComponent,
     LeadershipComponent,
     GeographicPresenceComponent
   ],
@@ -48,8 +48,8 @@ import { GeographicPresenceComponent } from './components/geographic-presence.co
     <!-- Mission & Vision -->
     <app-mission-vision />
 
-    <!-- Core Values — orbiting the pump (replaces the old orbit "solar system") -->
-    <app-values-pump />
+    <!-- Core Values — five values on the tips of a 5-blade impeller (Home keeps the pump) -->
+    <app-values-impeller />
 
     <!-- Leadership Team -->
     <app-leadership />

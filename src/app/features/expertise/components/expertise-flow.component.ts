@@ -1,20 +1,27 @@
 import {
-  AfterViewInit, Component, ElementRef, OnDestroy, QueryList, ViewChild, ViewChildren, inject, input, signal
+  AfterViewInit, Component, ElementRef, OnDestroy, QueryList, ViewChild, ViewChildren, inject, input
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Expertise } from '../../../core/models/expertise.model';
 import { HydroTicker } from '../../../shared/hydro/hydro-ticker.service';
+import { PipeRun, prepCanvas } from '../../../shared/hydro/pipe-flow';
 
 interface Sample { x: number; y: number; s: number; }
+
+const V_MAX = 420;   // px/s ≈ 2.5 m/s: fastest filling front
+const Q_CARD = 42;   // px/s of line velocity drawn off by each wet card
 
 /**
  * EXPERTISE FLOW — the trades as a pipeline.
  *
  * Cards are staggered (zig-zag on tablet/desktop, straight on phones). A glass
  * pipe is routed through them with smooth S-bends measured from the real card
- * positions. Scrolling advances the water front along the pipe; when the front
- * passes a card, its valve tile fills with water and the card comes alive.
+ * positions and drawn by the shared PipeRun engine (real water: Beer–Lambert body,
+ * turbulent profile, meniscus front). Scrolling sets where the front should be; the
+ * front gets there at a finite filling speed (≤ V_MAX, accelerating like a column).
+ * Every wet card draws Q_CARD off the line, so the velocity steps down after each
+ * card (continuity) and the tail beyond the last wet card stands still.
  */
 @Component({
   selector: 'app-expertise-flow',
@@ -22,12 +29,7 @@ interface Sample { x: number; y: number; s: number; }
   imports: [RouterLink, TranslatePipe],
   template: `
     <div #box class="xf">
-      <svg class="xf__svg" [attr.viewBox]="viewBox()" aria-hidden="true">
-        <path class="xf__glass" [attr.d]="fullPath()" />
-        <path #wet class="xf__wet" />
-        <path #flow class="xf__flowline" />
-        <g #head class="xf__head"><circle r="9" /><circle r="3.5" cx="-2.5" cy="-2.5" class="xf__head-hl" /></g>
-      </svg>
+      <canvas #cv class="xf__cv" aria-hidden="true"></canvas>
 
       <ol class="xf__list">
         @for (e of items(); track e.id; let i = $index) {
@@ -56,18 +58,17 @@ export class ExpertiseFlowComponent implements AfterViewInit, OnDestroy {
   private readonly ticker = inject(HydroTicker);
   readonly items = input.required<Expertise[]>();
   @ViewChild('box', { static: true }) box!: ElementRef<HTMLElement>;
-  @ViewChild('wet', { static: true }) wet!: ElementRef<SVGPathElement>;
-  @ViewChild('flow', { static: true }) flow!: ElementRef<SVGPathElement>;
-  @ViewChild('head', { static: true }) head!: ElementRef<SVGGElement>;
+  @ViewChild('cv', { static: true }) cv!: ElementRef<HTMLCanvasElement>;
   @ViewChildren('card') cards!: QueryList<ElementRef<HTMLElement>>;
 
-  // signals: updated from the animation loop (outside the Angular zone)
-  readonly viewBox = signal('0 0 100 100');
-  readonly fullPath = signal('');
   private samples: Sample[] = [];
   private anchorsY: number[] = [];
+  private anchorsS: number[] = [];
   private key = '';
-  private front = 0;     // smoothed water-front arclength
+  private front = 0;     // water-front arclength
+  private vf = 0;        // front speed
+  private run?: PipeRun;
+  private W = 0;
   private off?: () => void;
 
   ngAfterViewInit(): void {
@@ -97,13 +98,11 @@ export class ExpertiseFlowComponent implements AfterViewInit, OnDestroy {
     const all = [start, ...pts, end];
 
     // Cubic S-bends; sample them for arclength lookups.
-    let d = `M${start.x} ${start.y}`;
     const samples: Sample[] = [{ x: start.x, y: start.y, s: 0 }];
     for (let i = 1; i < all.length; i++) {
       const a = all[i - 1], b = all[i];
       const my = (b.y - a.y) / 2;
       const c1 = { x: a.x, y: a.y + my }, c2 = { x: b.x, y: b.y - my };
-      d += ` C${c1.x} ${c1.y} ${c2.x} ${c2.y} ${b.x} ${b.y}`;
       for (let k = 1; k <= 24; k++) {
         const t = k / 24, u = 1 - t;
         const x = u * u * u * a.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * b.x;
@@ -113,13 +112,23 @@ export class ExpertiseFlowComponent implements AfterViewInit, OnDestroy {
       }
     }
     this.samples = samples;
-    this.fullPath.set(d);
-    this.viewBox.set(`0 0 ${box.width.toFixed(0)} ${box.height.toFixed(0)}`);
+    this.W = box.width;
+    const run = new PipeRun(samples, { r: 5.5, wall: 2.6 });
+    // the run resamples the path: map each card's anchor to its arclength
+    this.anchorsS = this.anchorsY.map(y => samples.find(p => p.y >= y - 0.5)?.s ?? run.len);
+    run.u = s => {
+      let n = 0;
+      for (const a of this.anchorsS) if (a >= s && a <= this.front) n++;
+      return Math.max(0, this.vf) + n * Q_CARD;
+    };
+    run.step(0, this.front);
+    this.run = run;
   }
 
   private tick(dt: number): void {
     this.layout();
-    if (!this.samples.length) return;
+    const run = this.run;
+    if (!run || !this.samples.length) return;
     const box = this.box.nativeElement.getBoundingClientRect();
     // Water front sits at 62 % of the viewport height (where the eye reads).
     const frontY = window.innerHeight * 0.62 - box.top;
@@ -127,21 +136,25 @@ export class ExpertiseFlowComponent implements AfterViewInit, OnDestroy {
     let i = this.samples.findIndex(p => p.y > frontY);
     if (i < 0) i = this.samples.length - 1;
     const target = frontY <= 0 ? 0 : this.samples[Math.max(0, i - 1)].s;
-    // The front advances like a filling pipe: fast, but never instantly.
-    this.front += (target - this.front) * (dt > 0 ? Math.min(1, dt * 5) : 1);
+    if (dt > 0) {
+      // the front chases the target at a finite filling speed (a column accelerating, not a jump)
+      const want = Math.max(-V_MAX, Math.min(V_MAX, (target - this.front) * 4));
+      this.vf += (want - this.vf) * Math.min(1, dt * 5);
+      this.front = Math.max(0, Math.min(run.len, this.front + this.vf * dt));
+    } else { this.front = target; this.vf = 0; }
+    run.step(dt, this.front);
 
-    let wet = '', last = this.samples[0];
-    for (const p of this.samples) {
-      if (p.s > this.front) break;
-      wet += (wet ? 'L' : 'M') + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ' ';
-      last = p;
-    }
-    this.wet.nativeElement.setAttribute('d', wet);
-    this.flow.nativeElement.setAttribute('d', wet);
-    const h = this.head.nativeElement;
-    h.setAttribute('transform', `translate(${last.x.toFixed(1)} ${last.y.toFixed(1)})`);
-    h.style.opacity = this.front > 4 && this.front < this.samples[this.samples.length - 1].s - 4 ? '1' : '0';
+    // draw only the visible slice of the (tall) section
+    const top = Math.max(0, -box.top - 24), bot = Math.min(box.height, window.innerHeight - box.top + 24);
+    const cv = this.cv.nativeElement;
+    if (bot <= top) return;
+    cv.style.transform = `translateY(${top.toFixed(0)}px)`;
+    const ctx = prepCanvas(cv, this.W, Math.ceil(bot - top), 1.75);
+    if (!ctx) return;
+    ctx.translate(0, -top);
+    run.draw(ctx);
 
-    this.cards.forEach((c, k) => c.nativeElement.classList.toggle('is-wet', last.y >= this.anchorsY[k] - 2));
+    const fy = run.at(this.front).y;
+    this.cards.forEach((c, k) => c.nativeElement.classList.toggle('is-wet', this.front > 4 && fy >= this.anchorsY[k] - 2));
   }
 }

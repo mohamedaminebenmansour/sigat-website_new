@@ -1,9 +1,11 @@
-import { AfterViewInit, Component, ElementRef, computed, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, ViewChild, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
   COMPANY_INFO, COMPANY_PHONE, COMPANY_TEL, COMPANY_MAILTO, CONTACT_ROUTES, ContactAudience, FORM_ENDPOINT,
 } from '../../../core/company/company-info';
+import { HydroTicker } from '../../../shared/hydro/hydro-ticker.service';
+import { G, PipeRun, prepCanvas } from '../../../shared/hydro/pipe-flow';
 
 /** One form field. Labels are `ct_f_<id>`, placeholders `ct_f_<id>_ph`, options `ct_o_<option>`. */
 interface Field {
@@ -70,7 +72,15 @@ type SendState = 'idle' | 'sending' | 'sent' | 'mail' | 'error';
  * subcontractor, partner, job applicant. Each gets its own questions and is
  * routed to its own mailbox (CONTACT_ROUTES). `/contact?type=partner` preselects.
  * The glass pipe fills as the 5 steps are completed (flanges turn orange).
+ *
+ * The pipe is real water (shared PipeRun engine). Each flange is a valve: completing step k opens it, and the
+ * water, fed from the top under a head H0, stops at the first valve still closed. The column accelerates as a
+ * rigid column, dV/dt = (g·H0/L)(1 − V²/Vs²), so the longer the wetted length L, the slower it gets going; it
+ * stops dead at the valve (the meniscus rings). The front moves faster than 0.55·√(gD), so it sweeps the air
+ * down and entrains a few bubbles, which then rise back up through the still column.
  */
+const FILL_VS = 260;      // px/s ≈ 1.5 m/s: steady filling velocity
+const FILL_H0 = 80;       // px ≈ 0.5 m: driving head
 @Component({
   selector: 'app-project-inquiry',
   standalone: true,
@@ -86,8 +96,8 @@ type SendState = 'idle' | 'sending' | 'sent' | 'mail' | 'error';
 
         <div class="grid grid-cols-1 lg:grid-cols-5 gap-12 lg:gap-16">
           <div class="lg:col-span-3 ci__form">
-            <div class="ci__pipe" aria-hidden="true">
-              <i [style.height]="'calc(' + progress() + '% - 6px)'"></i>
+            <div #pipe class="ci__pipe" aria-hidden="true">
+              <canvas #pipeCv class="ci__cv"></canvas>
               @for (f of [0, 1, 2, 3, 4]; track f) { <span class="ci__flange" [class.is-on]="done()[f]" [style.top.%]="f * 23"></span> }
             </div>
 
@@ -234,10 +244,18 @@ type SendState = 'idle' | 'sending' | 'sent' | 'mail' | 'error';
     </section>
   `
 })
-export class ProjectInquiryComponent implements AfterViewInit {
+export class ProjectInquiryComponent implements AfterViewInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly i18n = inject(TranslateService);
   private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly ticker = inject(HydroTicker);
+  @ViewChild('pipe', { static: true }) pipeEl!: ElementRef<HTMLElement>;
+  @ViewChild('pipeCv', { static: true }) pipeCv!: ElementRef<HTMLCanvasElement>;
+  private offPipe?: () => void;
+  private run?: PipeRun;
+  private runH = 0;
+  private front = 0;
+  private fv = 0;
 
   readonly audiences = AUDIENCES;
   readonly info = COMPANY_INFO;
@@ -280,7 +298,8 @@ export class ProjectInquiryComponent implements AfterViewInit {
       && FIELDS[a].some(f => f.step === s && !!v[f.id]?.trim());
     return [!!a, stepOk(2), stepOk(3), this.message().trim().length > 10, !!this.name().trim() && this.emailOk() && this.consent()];
   });
-  readonly progress = computed(() => (this.done().filter(Boolean).length / 5) * 100);
+  /** the water reaches the first valve that is still closed (flange k sits at k·23 % of the pipe) */
+  readonly reach = computed(() => { const k = this.done().indexOf(false); return k < 0 ? 5 : k; });
 
   constructor() {
     const q = this.route.snapshot.queryParamMap;
@@ -292,7 +311,38 @@ export class ProjectInquiryComponent implements AfterViewInit {
     }
   }
 
+  ngOnDestroy(): void { this.offPipe?.(); }
+
+  /** one frame of the connection pipe */
+  private pipeTick(dt: number): void {
+    const el = this.pipeEl.nativeElement, H = el.clientHeight, W = 36;
+    if (!H) return;
+    if (!this.run || Math.abs(H - this.runH) > 0.5) {
+      this.run = new PipeRun([{ x: W / 2, y: 0 }, { x: W / 2, y: H }], { r: 6, wall: 3 });
+      this.run.u = () => this.fv;                     // one front, incompressible: the whole column moves at V
+      this.run.step(0, this.front);
+      this.runH = H;
+    }
+    const k = this.reach(), target = k >= 5 ? H : k * 0.23 * H + 3;
+    if (dt > 0) {
+      const dir = Math.sign(target - this.front);
+      const L = Math.max(40, this.front);
+      if (dir !== 0) {
+        const V = Math.abs(this.fv) * (Math.sign(this.fv) === dir ? 1 : 0);
+        const Vn = V + ((G * FILL_H0) / L) * (1 - (V * V) / (FILL_VS * FILL_VS)) * dt;
+        this.fv = dir * Vn;
+        const next = this.front + this.fv * dt;
+        if ((dir > 0 && next >= target) || (dir < 0 && next <= target)) { this.front = target; this.fv = 0; } // valve: dead stop
+        else this.front = next;
+      }
+    } else { this.front = target; this.fv = 0; }
+    this.run.step(dt, this.front);
+    const ctx = prepCanvas(this.pipeCv.nativeElement, W, H);
+    if (ctx) this.run.draw(ctx);
+  }
+
   ngAfterViewInit(): void {
+    this.offPipe = this.ticker.register(this.pipeEl.nativeElement, dt => this.pipeTick(dt));
     // arriving from "Devenir partenaire" / "Postuler": go straight to the form
     if (this.audience()) setTimeout(() => this.host.nativeElement.querySelector('#project-inquiry')?.scrollIntoView({ behavior: 'smooth' }), 350);
   }

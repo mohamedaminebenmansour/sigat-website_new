@@ -1,0 +1,101 @@
+// NOS VALEURS — impeller + vortex + five free-floating value droplets.
+// Sizes come from the component as CSS vars on the stage:
+//   --imp  impeller image box   --vtx  vortex image box   --rt  blade-tip radius   --drop  droplet diameter
+// The readout card and the hint reuse the global vp__* styles (hydro.css).
+
+.vi {
+  position: relative; overflow: hidden;
+  padding: clamp(4.5rem, 9vw, 7rem) 0 clamp(4rem, 8vw, 6rem);
+  // soft radial sky: light at the vortex, deeper sky at the edges
+  background: radial-gradient(ellipse 75% 65% at 50% 58%, #e6f4fd 0%, #bfe2fa 45%, #8ec8f6 100%);
+}
+// Home: the section starts on the colour the water scene above ends with (#79c9f3)
+.vi--feed {
+  background:
+    linear-gradient(180deg, #79c9f3 0, rgba(121, 201, 243, 0) 160px),
+    linear-gradient(0deg, #8ec8f6 0, rgba(142, 200, 246, 0) 180px),   // ends on the joint's colour below
+    radial-gradient(ellipse 75% 65% at 50% 58%, #e6f4fd 0%, #bfe2fa 45%, #8ec8f6 100%);
+}
+.vi__pipe { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.vi__head { position: relative; z-index: 1; text-align: center; max-width: 52rem; }
+.vi__head .hx-eyebrow { justify-content: center; }
+
+.vi__stage {
+  --imp: 340px; --vtx: 390px; --rt: 170px; --drop: 100px;
+  position: relative; direction: ltr;                      // the geometry is the same in every language
+  height: clamp(360px, min(96vw, 76vh), 660px); max-width: 1100px; margin: 1rem auto 0;
+}
+
+.vi__cv { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.vi__cv--back {
+  z-index: 0;
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 70%, transparent 100%);
+  mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 70%, transparent 100%);
+}
+.vi__cv--front { z-index: 4; }
+
+// a square box of side $size centred on the stage (margins → JS only writes the rotation)
+@mixin centred($size) {
+  position: absolute; left: 50%; top: 50%; pointer-events: none;
+  width: $size; height: $size; margin: calc(#{$size} * -.5) 0 0 calc(#{$size} * -.5);
+}
+
+.vi__layer {
+  will-change: transform;                                   // each layer is one GPU-composited rotation
+  img, svg { display: block; width: 100%; height: 100%; user-select: none; -webkit-user-drag: none; }
+}
+.vi__vortex { @include centred(var(--vtx)); z-index: 1; }
+.vi__rotor  { @include centred(var(--imp)); z-index: 2; }
+.vi--multiply .vi__layer img { mix-blend-mode: multiply; } // for artwork delivered on white
+
+// fixed light: the shadow and the glare stay put while the steel turns
+.vi__shadow {
+  @include centred(calc(var(--rt) * 2.1)); z-index: 1;   // over the vortex, under the rotor
+  transform: translate(3%, 6%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(4, 41, 79, .3), rgba(4, 41, 79, 0));
+}
+.vi__glare {
+  @include centred(calc(var(--rt) * .8)); z-index: 3;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, rgba(255, 255, 255, .28), rgba(255, 255, 255, 0) 60%);
+}
+// value droplets: glossy refractive water spheres; positioned by JS (never rotated)
+.vi__drop {
+  position: absolute; left: 0; top: 0; z-index: 5;
+  width: var(--drop); height: var(--drop);
+  margin: calc(var(--drop) * -.5) 0 0 calc(var(--drop) * -.5);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25em;
+  padding: 0; border-radius: 50%; cursor: pointer; color: #04294f; will-change: transform;
+  border: 1px solid rgba(255, 255, 255, .85);
+  background:
+    radial-gradient(circle at 33% 27%, rgba(255, 255, 255, .95) 0 6%, rgba(255, 255, 255, .4) 15%, transparent 32%),
+    radial-gradient(circle at 68% 78%, rgba(255, 255, 255, .35) 0 4%, transparent 18%),
+    radial-gradient(circle at 50% 56%, rgba(214, 242, 255, .6) 0%, rgba(120, 200, 255, .36) 58%, rgba(21, 101, 192, .44) 100%);
+  box-shadow:
+    inset 0 -10px 18px rgba(21, 101, 192, .35), inset 0 6px 12px rgba(255, 255, 255, .55),
+    0 0 16px rgba(80, 210, 255, .4), 0 12px 22px -12px rgba(4, 41, 79, .55);
+  transition: box-shadow .35s, border-color .35s;
+
+  i { font-size: calc(var(--drop) * .22); color: #1565c0; }
+  span {
+    font: 800 clamp(9.5px, calc(var(--drop) * .105), 14px)/1.1 'Sora', 'Tajawal', sans-serif;
+    white-space: nowrap;
+    text-shadow: 0 0 6px rgba(255, 255, 255, .95), 0 1px 0 rgba(255, 255, 255, .9);
+  }
+  &.is-on { border-color: #fff; }
+  // hover: the water-glow rim lights up (the 1.08 scale is set by the component)
+  &.is-hover {
+    box-shadow:
+      inset 0 -10px 18px rgba(21, 101, 192, .35), inset 0 6px 12px rgba(255, 255, 255, .6),
+      0 0 0 3px rgba(80, 240, 255, .4), 0 0 30px rgba(80, 240, 255, .9), 0 12px 22px -12px rgba(4, 41, 79, .55);
+  }
+  &:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+}
+
+// the readout sits under the stage (the global card overlaps by default)
+.vp__panel { margin-top: .75rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .vi__drop { transition: none; }
+}

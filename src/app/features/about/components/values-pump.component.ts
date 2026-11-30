@@ -6,6 +6,7 @@ import { HydroTicker } from '../../../shared/hydro/hydro-ticker.service';
 import { HxRevealDirective } from '../../../shared/hydro/hx-reveal.directive';
 import { Path, Seg, buildPath, clamp, drawGlassPipe } from '../../../shared/hydraulics/hydraulics-core';
 import { COMPANY_VALUES } from './values.data';
+import { IMPELLER_IMG_SCALE, IMPELLER_SRC, VORTEX_IMG_SCALE, VORTEX_SRC } from './impeller-art';
 
 /** Colour palette for the industrial pump rendering (resolved from CSS vars + variant). */
 interface PumpPalette {
@@ -21,9 +22,24 @@ interface PumpPalette {
  *
  * Our own centrifugal pump (drawn, cut-away: volute casing, cutwater,
  * backward-curved impeller, top discharge flange + reducer) turns CLOCKWISE,
- * consistent with its left-side vertical discharge. Outside it the water is
- * a free vortex (v ∝ 1/r → ω ∝ 1/r²): the six values ride it clockwise as
- * glass bubbles, each linked to the pump by a log-spiral streamline.
+ * consistent with its left-side vertical discharge.
+ *
+ * FLUID MODEL — a Rankine vortex driven by the impeller (all clockwise):
+ *  - forced core (r ≤ a, a = casing radius): solid-body rotation, ω = Ω.
+ *    Inside the flooded casing the water turns with the impeller: passage
+ *    particles thrown outward along the blades, blade-tip wakes, incipient
+ *    cavitation bubbles at the blade inlets, spiral streaks in the volute.
+ *  - free vortex (r > a): v_θ = Ω a²/r, so ω = Ω (a/r)². A weak radial
+ *    outflow v_r = v_θ / SPIRAL (∝ delivered flow Q) makes every streamline
+ *    a log spiral θ = θ0 + SPIRAL·ln r. Tracers (streaks + micro-bubbles)
+ *    are advected by exactly that field.
+ *  - the values are floating droplets carried by the same field: no fixed
+ *    rings — each drifts at ω(r) of its own radius, bobs and wobbles with the
+ *    turbulence, is stretched by the vortex strain (axis at 45° to the flow)
+ *    and is deflected around the pump body like flow around an obstacle.
+ *    Hovering one adds drag to THAT droplet only; impeller and vortex go on.
+ *
+ * The vortex plane is seen at an angle (y squashed by g.q) for depth.
  *
  * Rendering: two canvases (back / front) sandwich the DOM bubbles so values
  * pass behind and in front of the pump, while staying real, focusable
@@ -44,10 +60,10 @@ interface PumpPalette {
 
       <div #stage class="vp__stage" (pointerleave)="hover.set(-1)">
         @for (v of values; track v.id; let i = $index) {
-          <button #planet type="button" class="vp__planet" [class.is-focus]="focus() === i"
+          <button #planet type="button" class="vp__planet" [class.is-focus]="focus() === i" [class.is-hover]="hover() === i"
                   (mouseenter)="hover.set(i)" (focus)="hover.set(i)" (blur)="hover.set(-1)" (click)="hover.set(i)"
                   [attr.aria-pressed]="focus() === i">
-            <img src="assets/brand/bubble.webp" alt="" class="vp__bubble" />
+            <span class="vp__lens" aria-hidden="true"></span>
             <i [class]="v.icon" aria-hidden="true"></i>
             <span>{{ v.titleKey | translate }}</span>
           </button>
@@ -94,10 +110,30 @@ export class ValuesPumpComponent implements AfterViewInit, OnDestroy {
   readonly hover = signal(-1);
   readonly focus = signal(0);
 
+  /* ----------------------------------------------------------- tunables */
+  /** impeller angular speed at rated n (rad/s; slowed down so the eye can follow the blades) */
+  private static readonly RPM_VISUAL = 2.6;
+  /** Ω: angular speed of the forced core (rad/s); the free vortex outside turns at Ω (a/r)² */
+  private static readonly VORTEX_OMEGA = 1.0;
+  /** v_θ / v_r of the outer flow: higher = more circular current, lower = more radial outflow */
+  private static readonly SPIRAL = 2.4;
+  /** 0 = laminar, 1 = default droplet bobbing / wobble / strain */
+  private static readonly TURBULENCE = 1;
+  /** tracer counts (desktop / phone) */
+  private static readonly TRACERS = [150, 70] as const;
+  /** water colours of the vortex pool [deep, light] (r, g, b) */
+  private static readonly WATER_DEEP = '21,101,192';
+  private static readonly WATER_LIGHT = '235,248,255';
+
   private off?: () => void;
   private t = 0;        // pump / flow clock
-  private orbitT = 0;   // orbit clock (slows down while a value is read)
   private spin = 0;
+  /** droplet state in the vortex plane: angle, radial excursion (+ velocity), hover drag, lens scale */
+  private drops = COMPANY_VALUES.map((_, i) => ({
+    th: i * 2.1 + 0.6, dr: 0, vr: 0, drag: 1, lens: 1, ph: Math.random() * 6.283, f: 0.55 + Math.random() * 0.5
+  }));
+  /** passive tracers of the outer flow (plan polar coords); age drives the fade-in */
+  private tracers: { r: number; th: number; age: number; bubble: boolean; tone: number; s: number }[] = [];
   /**
    * Machine state. n = rotor speed / rated (inertia: spin-up τ≈0.7 s, coast-down τ≈2.4 s).
    * Affinity laws: H ∝ n², and the pump only delivers once its head beats the
@@ -114,8 +150,14 @@ export class ValuesPumpComponent implements AfterViewInit, OnDestroy {
   /** horizontal discharge run (section coords) carrying the fittings */
   private run?: { x0: number; x1: number; y: number; d: number };
   private pipeKey = '';
-  private swirl = Array.from({ length: 60 }, () => ({ a: Math.random() * Math.PI * 2, r: Math.random() }));
-  private g = { w: 1, h: 1, ox: 0, oy: 0, x: 0, y: 0, R: 50, pr: 40, q: 0.4, pipeR: 9 };
+  /**
+   * Stage geometry. a = core radius (casing), rIn/rOut = droplet home radii range,
+   * LX/LYb/LYt = how far a droplet centre may go (screen px, right/bottom/top).
+   */
+  private g = {
+    w: 1, h: 1, ox: 0, oy: 0, x: 0, y: 0, R: 50, pr: 40, q: 0.4, pipeR: 9,
+    a: 70, rIn: 100, rOut: 300, LX: 300, LYb: 200, LYt: 200
+  };
   private pal!: PumpPalette;
 
   /** Resolve the pump colour palette from CSS custom properties (+ variant overrides).
@@ -157,7 +199,20 @@ export class ValuesPumpComponent implements AfterViewInit, OnDestroy {
     this.pal = { ...base, ...over };
   }
 
+  /** the owner's impeller artwork (shared with About): steel impeller + the water it whips round */
+  private impImg?: HTMLImageElement;
+  private vtxImg?: HTMLImageElement;
+  /** angle of the water swirling in the volute: it lags the impeller (slip), so it turns slower */
+  private vspin = 0;
+  private artReady(): boolean {
+    const ok = (i?: HTMLImageElement) => !!i && i.complete && i.naturalWidth > 0;
+    return ok(this.impImg) && ok(this.vtxImg);
+  }
+
   ngAfterViewInit(): void {
+    const load = (src: string) => { const i = new Image(); i.decoding = 'async'; i.src = src; return i; };
+    this.impImg = load(IMPELLER_SRC);
+    this.vtxImg = load(VORTEX_SRC);
     // tick while ANY part of the section is visible (the riser runs to its top edge)
     this.off = this.ticker.register(this.sec.nativeElement, dt => this.tick(dt));
   }
@@ -190,6 +245,17 @@ export class ValuesPumpComponent implements AfterViewInit, OnDestroy {
     // Narrow screens: rounder orbits use the height instead of overlapping.
     g.q = clamp((h / w) * 0.62, 0.26, narrow ? 0.78 : 0.5);
     g.pipeR = clamp(g.R * 0.16, 6, 12);
+    // Rankine core = the volute casing; droplets live between rIn and the stage edge.
+    g.a = g.R * 1.45;
+    g.rIn = g.R * 1.9 + g.pr * 0.4;
+    g.LX = w / 2 - g.pr * 1.05;
+    g.LYb = h - g.y - g.pr * 0.9;
+    g.LYt = g.y - g.pr * 0.9;
+    g.rOut = Math.max(g.rIn + 10, g.LX);
+    const nTr = ValuesPumpComponent.TRACERS[narrow ? 1 : 0];
+    if (this.tracers.length !== nTr) {
+      this.tracers = Array.from({ length: nTr }, (_, k) => this.spawn({ r: 0, th: 0, age: 0, bubble: k % 5 === 0, tone: k % 3 === 0 ? 1 : 0, s: 0 }, true));
+    }
     // Home: place the pump so its discharge nozzle sits right under the logo's J.
     const key = `${w}x${h}x${ox}x${oy}x${sw}x${sh}x${feed}`;
     if (key !== this.pipeKey) {
@@ -234,23 +300,187 @@ export class ValuesPumpComponent implements AfterViewInit, OnDestroy {
     }
   }
 
-  /** Orbit of value i: tilted ellipse, Kepler angular speed. */
-  private orbit(i: number) {
+  /* ================================================================ VORTEX FIELD */
+
+  /**
+   * Rankine vortex: angular speed of the water at plan radius r (rad/s; + = clockwise
+   * on screen, since canvas y points down).
+   *   r ≤ a : forced vortex, ω = Ω          (solid body, v_θ = Ω r)
+   *   r > a : free vortex,   ω = Ω (a/r)²   (irrotational, v_θ = Ω a² / r)
+   * Ω follows the rotor speed n, but never drops to zero so the values stay legible.
+   */
+  private omega(r: number): number {
+    const a = this.g.a;
+    const W = ValuesPumpComponent.VORTEX_OMEGA * (0.3 + 0.7 * this.n);
+    return r <= a ? W : W * (a / r) * (a / r);
+  }
+
+  /** Radial outflow (px/s): v_r = v_θ / SPIRAL, scaled with the delivered flow Q. */
+  private radial(r: number): number {
+    return ((this.omega(r) * r) / ValuesPumpComponent.SPIRAL) * (0.25 + 0.75 * this.q);
+  }
+
+  /** Plan (r, θ) → stage px. The vortex plane is seen at an angle: y is squashed by q. */
+  private proj(r: number, th: number): { x: number; y: number } {
     const g = this.g;
-    const n = this.values.length;
-    const r0 = g.R * 1.9 + g.pr * 0.4;
-    const rMax = Math.max(r0 + 10, g.w / 2 - g.pr * 1.05);
-    const R = n > 1 ? r0 + ((rMax - r0) * i) / (n - 1) : r0;
-    const om = 0.32 * Math.pow(r0 / R, 2);          // free vortex: v ~ 1/r, so omega ~ 1/r^2 (clockwise)
-    const th = i * 2.1 + 0.6 + this.orbitT * om;
-    const tilt = (i - (n - 1) / 2) * 0.05;
-    const ex = R * Math.cos(th);
-    const ey = R * Math.sin(th) * g.q;
-    return {
-      x: g.x + ex * Math.cos(tilt) - ey * Math.sin(tilt),
-      y: g.y + ex * Math.sin(tilt) + ey * Math.cos(tilt),
-      d: Math.sin(th), R, tilt, th
-    };
+    return { x: g.x + r * Math.cos(th), y: g.y + r * Math.sin(th) * g.q };
+  }
+
+  /**
+   * Smallest plan radius at angle θ that keeps a body of radius `pad` clear of the pump,
+   * as a superellipse |x/ex|ⁿ + |y/ey|ⁿ = 1 (screen px around the pump centre):
+   *  - below the axis n = 8 (≈ rounded box): the square corners of the plinths;
+   *  - above the axis n = 4: the round motor frame, terminal box and discharge nozzle;
+   *  - wider on the right (c > 0), where the motor frame and its fins stick out.
+   * Both halves give r = ex on the axis, so the boundary is continuous.
+   */
+  private keepOut(th: number, pad: number): number {
+    const { R, q } = this.g, c = Math.abs(Math.cos(th)), s = Math.sin(th);
+    const below = s > 0, n = below ? 8 : 4;
+    const ex = R * (Math.cos(th) > 0 ? 2.0 : 1.9) + pad;
+    const ey = below ? R * 1.85 + pad : R * 2.3 + pad * 0.9;
+    return 1 / Math.pow(Math.pow(c / ex, n) + Math.pow((q * Math.abs(s)) / ey, n), 1 / n);
+  }
+
+  /** Largest plan radius at angle θ that keeps a droplet centre inside the stage. */
+  private limit(th: number): number {
+    const { q, LX, LYb, LYt } = this.g, c = Math.cos(th), s = Math.sin(th);
+    return 1 / Math.hypot(c / Math.max(20, LX), (q * s) / Math.max(20, s > 0 ? LYb : LYt));
+  }
+
+  /**
+   * Radius at which the current actually carries a body whose undisturbed radius is r:
+   * deflected around the pump (smooth max with the keep-out — streamlines bulge round
+   * an obstacle) and, for droplets, held inside the stage (smooth min).
+   */
+  private deflect(r: number, th: number, pad: number, inside = true): number {
+    const k = this.g.R * 0.5;
+    const lo = this.keepOut(th, pad);
+    let v = 0.5 * (r + lo + Math.sqrt((r - lo) * (r - lo) + k * k));
+    if (inside) {
+      const hi = this.limit(th);
+      v = 0.5 * (v + hi - Math.sqrt((v - hi) * (v - hi) + k * k));
+    }
+    return v;
+  }
+
+  /**
+   * Advance the six floating droplets and return where they are.
+   *  - drift: dθ/dt = ω(r) · drag — each droplet rides the water at its own radius
+   *    (inner ones lap the outer ones, as in any free vortex). Hover eases drag to 0.12:
+   *    that droplet is held back against the current; the others carry on.
+   *  - bobbing: a damped radial spring around its home radius, forced by slow turbulence.
+   *  - contact: droplets that touch push apart along their separation (radially + along the flow).
+   */
+  private stepDrops(dt: number): { x: number; y: number; d: number; r: number; raw: number; th: number }[] {
+    const g = this.g, T = ValuesPumpComponent.TURBULENCE, N = this.drops.length, hov = this.hover();
+    const out = this.drops.map((s, i) => {
+      const home = N > 1 ? g.rIn + ((g.rOut - g.rIn) * i) / (N - 1) : g.rIn;
+      s.drag += ((hov === i ? 0.12 : 1) - s.drag) * Math.min(1, dt * 3);
+      s.lens += ((hov === i ? 1.16 : 1) - s.lens) * Math.min(1, dt * 6);
+      s.vr += (-s.dr * 4 - s.vr * 3) * dt;                                  // spring back to the home radius
+      s.dr = clamp(s.dr + s.vr * dt, -(g.rOut - g.rIn) * 0.4, (g.rOut - g.rIn) * 0.4);
+      const raw = home + s.dr + T * home * 0.035 * Math.sin(this.t * s.f + s.ph);
+      s.th += dt * this.omega(raw) * s.drag;
+      const th = s.th + T * 0.03 * Math.sin(this.t * s.f * 1.7 + s.ph * 2); // small eddies
+      const r = this.deflect(raw, th, g.pr);
+      const p = this.proj(r, th);
+      return { x: p.x, y: p.y, d: Math.sin(th), r, raw, th };
+    });
+    if (dt > 0) {
+      const min = g.pr * 2.05;
+      for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
+        const dx = out[i].x - out[j].x, dy = out[i].y - out[j].y, dist = Math.hypot(dx, dy) || 1;
+        if (dist >= min) continue;
+        const push = (min - dist) * 0.5;
+        for (const [k, sg] of [[i, 1], [j, -1]] as const) {
+          const o = out[k], s = this.drops[k], c = Math.cos(o.th), sn = Math.sin(o.th);
+          const ux = (sg * dx / dist) * push, uy = (sg * dy / dist) * push;
+          const erx = c, ery = g.q * sn;                                    // ∂P/∂r
+          const etx = -o.r * sn, ety = o.r * g.q * c;                       // ∂P/∂θ
+          s.vr += ((ux * erx + uy * ery) / (erx * erx + ery * ery)) * 40 * dt;
+          s.th += ((ux * etx + uy * ety) / (etx * etx + ety * ety)) * Math.min(1, dt * 6);
+        }
+      }
+    }
+    return out;
+  }
+
+  /** Respawn a tracer uniformly per area in the annulus a … 1.12·rOut (continuity: uniform density). */
+  private spawn<T extends { r: number; th: number; age: number; s: number }>(tr: T, anyAge: boolean): T {
+    const r0 = this.g.a, r1 = this.g.rOut * 1.12;
+    tr.r = Math.sqrt(r0 * r0 + Math.random() * (r1 * r1 - r0 * r0));
+    tr.th = Math.random() * Math.PI * 2;
+    tr.s = 0.6 + Math.random() * 0.8;
+    tr.age = anyAge ? Math.random() * 4 : 0;
+    return tr;
+  }
+
+  private bands = Array.from({ length: 7 }, () => Math.random() * Math.PI * 2);
+
+  /**
+   * The tourbillon outside the pump (back canvas, under the droplets):
+   *  1. the pool — a translucent body of water, deep blue at the core, clear at the rim;
+   *  2. current bands — broad faint arcs, each turning at ω of its own radius;
+   *  3. tracers — streaks and micro-bubbles advected by (v_r, v_θ); a streak is the
+   *     tracer's own path over the last ~0.45 s, so its length shows the local speed.
+   */
+  private drawVortex(ctx: CanvasRenderingContext2D, dt: number): void {
+    const g = this.g, rO = g.rOut * 1.12, DEEP = ValuesPumpComponent.WATER_DEEP, LIGHT = ValuesPumpComponent.WATER_LIGHT;
+    ctx.save();
+    ctx.translate(g.x, g.y); ctx.scale(1, g.q);
+    const pg = ctx.createRadialGradient(0, 0, g.a * 0.6, 0, 0, rO);
+    pg.addColorStop(0, `rgba(${DEEP},0.26)`); pg.addColorStop(0.45, `rgba(${DEEP},0.12)`);
+    pg.addColorStop(0.8, 'rgba(79,179,255,0.07)'); pg.addColorStop(1, 'rgba(79,179,255,0)');
+    ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(0, 0, rO, 0, Math.PI * 2); ctx.fill();
+    ctx.lineCap = 'round';
+    this.bands.forEach((a0, k) => {
+      const r = g.a * 1.3 + ((rO * 0.92 - g.a * 1.3) * (k + 0.5)) / this.bands.length;
+      const a = (this.bands[k] = a0 + dt * this.omega(r));
+      ctx.lineWidth = r * 0.07; ctx.strokeStyle = `rgba(${LIGHT},0.07)`;
+      ctx.beginPath(); ctx.arc(0, 0, r, a, a + 1.4); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, r, a + Math.PI, a + Math.PI + 1.1); ctx.stroke();
+    });
+    ctx.restore();
+
+    // tracers, batched into 4 alpha levels × 2 tones (+ bubbles) to keep state changes low
+    const lines = [0, 1].map(() => [0, 1, 2, 3].map(() => new Path2D()));
+    const bubbles = new Path2D();
+    for (const tr of this.tracers) {
+      tr.th += dt * this.omega(tr.r);
+      tr.r += dt * this.radial(tr.r);
+      tr.age += dt;
+      const life = 6 + tr.s * 8;
+      if (tr.r > rO || tr.age > life) this.spawn(tr, false);
+      const fade = Math.min(1, tr.age / 0.8, (rO - tr.r) / (rO * 0.12), (life - tr.age) / 0.8);
+      const near = (Math.sin(tr.th) + 1) / 2;
+      const alpha = fade * (0.35 + 0.5 * near);
+      if (alpha < 0.06) continue;
+      if (tr.bubble) {
+        const p = this.proj(this.deflect(tr.r, tr.th, 0, false), tr.th);
+        const br = (1.1 + 1.3 * tr.s) * (0.8 + 0.4 * near);
+        bubbles.moveTo(p.x + br, p.y); bubbles.arc(p.x, p.y, br, 0, Math.PI * 2);
+        continue;
+      }
+      const L = Math.min(0.6, this.omega(tr.r) * 0.45 * tr.s);
+      const path = lines[tr.tone][Math.min(3, Math.floor(alpha * 4))];
+      for (let m = 0; m <= 3; m++) {
+        const th = tr.th - L * (1 - m / 3);
+        const p = this.proj(this.deflect(tr.r, th, 0, false), th);
+        m ? path.lineTo(p.x, p.y) : path.moveTo(p.x, p.y);
+      }
+    }
+    ctx.save();
+    ctx.lineCap = 'round';
+    lines.forEach((lv, tone) => lv.forEach((path, b) => {
+      const a = (b + 0.5) / 4;
+      ctx.strokeStyle = tone ? `rgba(${DEEP},${(a * 0.5).toFixed(3)})` : `rgba(${LIGHT},${a.toFixed(3)})`;
+      ctx.lineWidth = tone ? 1.1 : 1.4;
+      ctx.stroke(path);
+    }));
+    ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fill(bubbles);
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 0.9; ctx.stroke(bubbles);
+    ctx.restore();
   }
 
   /** motor + pump + check valve + column, integrated each frame */
@@ -292,13 +522,11 @@ export class ValuesPumpComponent implements AfterViewInit, OnDestroy {
     const w = Math.max(1, rect.width), h = Math.max(1, rect.height);
     const ox = Math.round(rect.left - sr.left), oy = Math.round(rect.top - sr.top);
     this.layout(w, h, ox, oy, sr.width, sr.height);
-    const reading = this.hover() >= 0;
     this.t += dt;
     this.machine(dt);
-    const n = this.n;
-    // the vortex outside the pump decays when it stops, but never quite freezes (values stay legible)
-    this.orbitT += dt * (reading ? 0.2 : 1) * (0.3 + 0.7 * n);
-    this.spin += dt * 2.6 * n * (reading ? 0.6 : 1);           // impeller ω = n · ω_rated (clockwise)
+    // impeller ω = n · ω_rated (clockwise). Hover never slows the machine, only the droplet.
+    this.spin += dt * ValuesPumpComponent.RPM_VISUAL * this.n;
+    this.vspin += dt * ValuesPumpComponent.RPM_VISUAL * this.n * 0.6;
 
     const back = this.fit(this.back.nativeElement, sr.width, sr.height);
     const front = this.fit(this.front.nativeElement, sr.width, sr.height);
@@ -307,43 +535,39 @@ export class ValuesPumpComponent implements AfterViewInit, OnDestroy {
     // Home: a coupling (manchette) where the rising main meets the section above
     const rings = this.riserX() !== null && this.pipe ? [60, 220, 380, this.pipe.length - 44] : [60, 220, 380, 540];
     if (this.pipe) drawGlassPipe(back, this.pipe, { r: g.pipeR, flow: 95, t: this.flowPh, rings });
-    if (this.run) this.drawFittings(back, reading);
-    // Orbits and pump are drawn in stage coordinates.
+    if (this.run) this.drawFittings(back);
+    // Vortex, droplets and pump are drawn in stage coordinates.
     back.translate(ox, oy);
     front.translate(ox, oy);
-    const orbits = this.values.map((_, i) => this.orbit(i));
-
-    // Orbit trails: far half behind the pump, near half in front.
-    for (const [ctx, far] of [[back, true], [front, false]] as const) {
-      ctx.save();
-      for (const o of orbits) {
-        for (const dr of [-4, 0, 4]) {
-          ctx.beginPath();
-          ctx.ellipse(g.x, g.y, o.R + dr, (o.R + dr) * g.q, o.tilt, far ? Math.PI : 0, far ? Math.PI * 2 : Math.PI);
-          ctx.strokeStyle = `rgba(255,255,255,${dr === 0 ? 0.6 : 0.22})`;
-          ctx.lineWidth = dr === 0 ? 1.2 : 0.8;
-          ctx.stroke();
-        }
-      }
-      ctx.restore();
-    }
-
-    this.drawStreamlines(back, orbits);
+    this.drawVortex(back, dt);
+    const drops = this.stepDrops(dt);
+    this.drawStreamlines(back, drops);
     this.drawPump(front);
 
-    // Place the DOM bubbles.
+    // Place the DOM droplets (real buttons: text and icon stay upright and crisp).
     let best = 0;
-    orbits.forEach((o, i) => { if (o.d > orbits[best].d) best = i; });
+    drops.forEach((o, i) => { if (o.d > drops[best].d) best = i; });
     const f = this.hover() >= 0 ? this.hover() : best;
     if (f !== this.focus()) this.focus.set(f);
+    const T = ValuesPumpComponent.TURBULENCE, W = ValuesPumpComponent.VORTEX_OMEGA;
     this.planetEls.forEach((el, i) => {
-      const o = orbits[i];
-      const s = (0.92 + 0.22 * o.d) * (this.hover() === i ? 1.15 : 1);
+      const o = drops[i], st = this.drops[i];
+      const near = (o.d + 1) / 2;
+      const s = (0.92 + 0.22 * o.d) * st.lens;
       const n = el.nativeElement;
       n.style.transform = `translate3d(${(o.x - g.pr).toFixed(1)}px, ${(o.y - g.pr).toFixed(1)}px, 0) scale(${s.toFixed(3)})`;
       n.style.zIndex = String(3 + Math.round((o.d + 1) * 10));          // strict depth order: no label drawn over a nearer bubble
-      n.style.opacity = (0.55 + 0.45 * (o.d + 1) / 2).toFixed(2);
-      n.style.setProperty('--near', ((o.d + 1) / 2).toFixed(2));
+      n.style.opacity = (0.72 + 0.28 * near).toFixed(2);
+      n.style.setProperty('--near', near.toFixed(2));
+      // Only the water lens deforms. A free vortex has no rotation but a strain rate of
+      // magnitude ω(r): a drop is stretched along the extension axis, 45° behind the flow
+      // direction (θ − π/4 in the plane), plus a small turbulent shimmer.
+      const lens = n.firstElementChild as HTMLElement | null;
+      if (lens) {
+        const e = T * (0.05 * Math.min(1, this.omega(o.raw) / W) + 0.02 * Math.sin(this.t * st.f * 3.1 + st.ph));
+        const ang = Math.atan2(g.q * Math.sin(o.th - Math.PI / 4), Math.cos(o.th - Math.PI / 4));
+        lens.style.transform = `rotate(${ang.toFixed(3)}rad) scale(${(1 + e).toFixed(3)}, ${(1 - e).toFixed(3)}) rotate(${(-ang).toFixed(3)}rad)`;
+      }
     });
   }
 
@@ -355,7 +579,7 @@ export class ValuesPumpComponent implements AfterViewInit, OnDestroy {
    *   ELECTROMAGNETIC FLOW METER with converter display →
    *   PRESSURE GAUGE on a tee.
    */
-  private drawFittings(ctx: CanvasRenderingContext2D, reading: boolean): void {
+  private drawFittings(ctx: CanvasRenderingContext2D): void {
     const run = this.run!;
     const r = this.g.pipeR, y = run.y;
     const at = (f: number) => run.x0 + (run.x1 - run.x0) * f;
@@ -522,12 +746,46 @@ export class ValuesPumpComponent implements AfterViewInit, OnDestroy {
     this.drawMotor(ctx, x, y, R, p, spin, n);
     this.drawSuctionNozzle(ctx, x, y, R, p, q);
     this.drawWaterInCasing(ctx, x, y, R, p, q, n);
-    this.drawCasingWall(ctx, x, y, R, p);
-    this.drawWearRing(ctx, x, y, R, p);
-    this.drawImpeller(ctx, x, y, R, p, spin, n);
-    this.drawShaftSeal(ctx, x, y, R, p, n);
+    if (this.artReady()) {
+      // the owner's artwork: the swirling water inside the volute, then the steel impeller
+      this.drawCasingVortex(ctx, x, y, R, n);
+      this.drawCasingWall(ctx, x, y, R, p);
+      this.drawImpellerArt(ctx, x, y, R, spin);
+    } else {
+      // drawn fallback while the images load (or if they fail)
+      this.drawCasingWall(ctx, x, y, R, p);
+      this.drawWearRing(ctx, x, y, R, p);
+      this.drawImpeller(ctx, x, y, R, p, spin, n);
+      this.drawImpellerFlow(ctx, x, y, R, spin, n, q);
+      this.drawShaftSeal(ctx, x, y, R, p, n);
+    }
     this.drawDischargeNozzle(ctx, x, y, R, p, q);
-    if (q > 0.5 && n > 0.25) this.drawCavitation(ctx, x, y, R, p, q, n);
+  }
+
+  /*
+   * The artwork is drawn MIRRORED: its tips then hook counter-clockwise, so turning CLOCKWISE
+   * (as the left-hand discharge requires) keeps the blades backward-curved — tips trailing.
+   * Blade-tip radius = 0.95 R, as the drawn impeller.
+   */
+  private drawImpellerArt(ctx: CanvasRenderingContext2D, x: number, y: number, R: number, spin: number): void {
+    const half = R * 0.95 * IMPELLER_IMG_SCALE;
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(spin); ctx.scale(-1, 1);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(this.impImg!, -half, -half, half * 2, half * 2);
+    ctx.restore();
+  }
+
+  /* the water ring of the artwork, clipped to the volute: it turns with the rotor but slower (slip),
+     and fades with the speed so a stopped pump shows calm, flooded water */
+  private drawCasingVortex(ctx: CanvasRenderingContext2D, x: number, y: number, R: number, n: number): void {
+    const half = R * 0.95 * VORTEX_IMG_SCALE * 1.06;            // ring just outside the tips, in the volute passage
+    ctx.save();
+    this.casingPath(ctx); ctx.clip();
+    ctx.globalAlpha = 0.45 + 0.55 * n;
+    ctx.translate(x, y); ctx.rotate(this.vspin); ctx.scale(-1, 1);
+    ctx.drawImage(this.vtxImg!, -half, -half, half * 2, half * 2);
+    ctx.restore();
   }
 
   /* concrete plinths (the suction passes between them) with anchor bolts; cast feet of the casing bolted on */
@@ -565,19 +823,89 @@ export class ValuesPumpComponent implements AfterViewInit, OnDestroy {
       ctx.strokeStyle = p.waterSurface; ctx.lineWidth = Math.max(1.5, R * 0.05); ctx.lineCap = 'round'; ctx.stroke(); ctx.restore();
     }
   }
-  /* water inside the volute (cut-away) */
+  /*
+   * Water inside the volute (cut-away). A primed pump runs FLOODED, so the water fills
+   * the whole passage (no free surface). Static pressure rises from the eye to the wall,
+   * so it is drawn light at the eye and deep against the wall.
+   *  - volute streaks: dashed spirals parallel to the wall, carried from the cutwater
+   *    round to the nozzle at a speed ∝ Q (a volute keeps the mean velocity ~constant);
+   *  - blade-tip wakes: each tip sheds a pressure pulse that trails behind it — the
+   *    blade-pass ripples, which only exist while the impeller turns.
+   */
   private drawWaterInCasing(ctx: CanvasRenderingContext2D, x: number, y: number, R: number, p: PumpPalette, q: number, n: number): void {
-    this.casingPath(ctx); ctx.save(); this.casingPath(ctx); ctx.clip();
-    const fill = 0.32 + 0.5 * q, fy = y + R * 1.05 - fill * R * 1.6;
-    const wg = ctx.createLinearGradient(x, fy - R * 0.4, x, fy + R * 0.4);
-    wg.addColorStop(0, p.waterSurface); wg.addColorStop(0.5, p.water); wg.addColorStop(1, p.waterDark);
-    ctx.fillStyle = wg; ctx.beginPath(); this.casingPath(ctx); ctx.clip(); ctx.rect(x - R * 1.7, fy, R * 3.4, R * 3); ctx.fill();
-    const shine = (Math.sin(this.t * 4 * n + 1) * 0.5 + 0.5) * n * q;
-    ctx.fillStyle = `rgba(255,255,255,${(0.18 * shine).toFixed(3)})`;
-    ctx.beginPath(); ctx.ellipse(x, fy - R * 0.15, R * 0.9, R * 0.18, 0, 0, Math.PI); ctx.fill();
+    const P0 = ValuesPumpComponent.PHI0, P1 = ValuesPumpComponent.PHI1;
+    ctx.save(); this.casingPath(ctx); ctx.clip();
+    const wg = ctx.createRadialGradient(x, y, R * 0.3, x, y, R * 1.6);
+    wg.addColorStop(0, p.waterSurface); wg.addColorStop(0.45, p.water); wg.addColorStop(1, p.waterDark);
+    ctx.fillStyle = wg; ctx.fillRect(x - R * 1.8, y - R * 1.8, R * 3.6, R * 3.6);
+    ctx.lineCap = 'round';
+    ctx.setLineDash([R * 0.22, R * 0.3]);
+    ctx.lineDashOffset = -this.flowPh * R * 2.2;
+    ctx.strokeStyle = `rgba(230,248,255,${(0.22 + 0.38 * q).toFixed(2)})`; ctx.lineWidth = Math.max(1, R * 0.035);
+    for (const f of [0.3, 0.6, 0.88]) {
+      ctx.beginPath();
+      for (let k = 0; k <= 48; k++) {
+        const u = k / 48, ph = P0 + (P1 - P0) * u;
+        const r = R * 0.98 + (R * (1.1 + 0.3 * u) - R * 0.98) * f;
+        k ? ctx.lineTo(x + Math.cos(ph) * r, y + Math.sin(ph) * r) : ctx.moveTo(x + Math.cos(ph) * r, y + Math.sin(ph) * r);
+      }
+      const nx = x - R * 0.5 - R * 0.5 * f;                    // f = 1 hugs the outer nozzle wall (x − R)
+      ctx.quadraticCurveTo(nx - R * 0.1, y - R * 0.95, nx, y - R * 1.2);
+      ctx.lineTo(nx, y - R * 1.55);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    if (n > 0.05 && !this.artReady()) {                      // blade-tip wakes of the drawn impeller only
+      const tip0 = -0.95 * Math.log(0.95 / 0.3) + this.spin;   // tip angle of blade 0 (see drawImpeller)
+      ctx.lineWidth = Math.max(1, R * 0.03);
+      for (let b = 0; b < 6; b++) {
+        const tb = tip0 + (b * Math.PI) / 3;
+        for (let m = 0; m < 3; m++) {
+          ctx.strokeStyle = `rgba(255,255,255,${((0.4 - 0.12 * m) * n).toFixed(3)})`;
+          ctx.beginPath(); ctx.arc(x, y, R * (0.99 + 0.035 * m), tb - 0.22 * (m + 1), tb - 0.22 * m); ctx.stroke();
+        }
+      }
+    }
     ctx.restore();
-    ctx.beginPath(); ctx.moveTo(x - R * 1.65, y); ctx.lineTo(x + R * 1.65, y);
-    ctx.strokeStyle = `rgba(255,255,255,${(0.25 + 0.15 * n).toFixed(2)})`; ctx.lineWidth = 1; ctx.stroke();
+  }
+
+  /*
+   * Water in the impeller passages (forced vortex). It turns with the rotor (solid body)
+   * while moving outward along the passage mid-line θ(r) = θ0 + π/6 − k·ln(r/r1), so its
+   * absolute path is a spiral thrown off the tips into the volute. At shut-off (Q = 0) it
+   * only churns with the rotor. Near the blade inlets, at full speed and flow, incipient
+   * cavitation: vapour bubbles on the suction side that collapse as pressure rises outward.
+   */
+  private drawImpellerFlow(ctx: CanvasRenderingContext2D, x: number, y: number, R: number, spin: number, n: number, q: number): void {
+    const r1 = R * 0.34, r2 = R * 0.95, k = 0.95;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(spin);
+    // concentric ripples carried round by the rotor
+    ctx.setLineDash([R * 0.08, R * 0.16]);
+    ctx.strokeStyle = `rgba(255,255,255,${(0.08 + 0.12 * n).toFixed(3)})`; ctx.lineWidth = 1;
+    for (const f of [0.52, 0.7, 0.86]) { ctx.beginPath(); ctx.arc(0, 0, R * f, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.setLineDash([]);
+    const cav = clamp((n - 0.85) * 6, 0, 1) * clamp((q - 0.6) * 4, 0, 1);
+    const streaks = new Path2D(), bubbles = new Path2D();
+    const mid = (r: number, b: number) => (b * Math.PI) / 3 + Math.PI / 6 - k * Math.log(r / (R * 0.3));   // same curve as the blades
+    for (let b = 0; b < 6; b++) {
+      for (let j = 0; j < 3; j++) {
+        const s = (((this.flowPh * 0.9 + j / 3 + b * 0.17) % 1) + 1) % 1;
+        const r = r1 + (r2 - r1) * s;
+        if (s < 0.3 && cav > 0) {
+          const th = mid(r, b) + 0.3, br = R * 0.03 * (1 - s / 0.3) * cav;   // suction side of the next blade
+          if (br > 0.4) { bubbles.moveTo(Math.cos(th) * r + br, Math.sin(th) * r); bubbles.arc(Math.cos(th) * r, Math.sin(th) * r, br, 0, Math.PI * 2); }
+          continue;
+        }
+        const rt = Math.max(r1, r - R * 0.1);
+        streaks.moveTo(Math.cos(mid(rt, b)) * rt, Math.sin(mid(rt, b)) * rt);
+        streaks.lineTo(Math.cos(mid(r, b)) * r, Math.sin(mid(r, b)) * r);
+      }
+    }
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = `rgba(220,245,255,${(0.3 + 0.45 * q).toFixed(3)})`; ctx.lineWidth = Math.max(1.2, R * 0.035);
+    ctx.stroke(streaks);
+    ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 0.8; ctx.stroke(bubbles);
+    ctx.restore();
   }
   /* volute casing wall (heavy cast iron) */
   private drawCasingWall(ctx: CanvasRenderingContext2D, x: number, y: number, R: number, p: PumpPalette): void {
@@ -733,38 +1061,25 @@ export class ValuesPumpComponent implements AfterViewInit, OnDestroy {
     ctx.strokeStyle = p.gasket; ctx.lineWidth = Math.max(1, thick * 0.18);
     ctx.beginPath(); ctx.ellipse(cx, cy, half * 0.92, thick * 0.92, 0, 0, Math.PI * 2); ctx.stroke();
   }
-  /* cavitation bubbles near the impeller eye */
-  private drawCavitation(ctx: CanvasRenderingContext2D, x: number, y: number, R: number, p: PumpPalette, q: number, n: number): void {
-    for (let i = 0; i < 8; i++) {
-      const ang = this.t * 1.3 + (i / 8) * Math.PI * 2;
-      const rr = R * (0.42 + 0.35 * Math.sin(this.t + i));
-      const bx = x + Math.cos(ang) * rr, by = y + Math.sin(ang) * rr * 0.85;
-      const rad = R * (0.015 + 0.03 * Math.abs(Math.sin(this.t * 3 + i)));
-      ctx.fillStyle = p.cavitation; ctx.beginPath(); ctx.arc(bx, by, rad, 0, Math.PI * 2); ctx.fill();
-    }
-  }
   /**
-   * Streamlines from the pump to each value. In a source + free vortex the
-   * streamlines are logarithmic spirals theta(r) = theta_b - c ln(Rb/r)
-   * (clockwise swirl with outward flow). Drawn in the orbit projection;
-   * water flows outward along them; the selected value's line is highlighted.
+   * Streamline from the pump to each droplet. With v_r = v_θ / SPIRAL in a free vortex,
+   * dθ/d(ln r) = SPIRAL, so streamlines are log spirals θ(r) = θ_d − SPIRAL·ln(r_d / r)
+   * (rated flow). Deflected round the pump like the droplets themselves, so each line
+   * ends exactly on its droplet; water runs outward along them; the selected one glows.
    */
-  private drawStreamlines(ctx: CanvasRenderingContext2D, orbits: { R: number; th: number; tilt: number }[]): void {
-    const g = this.g;
-    const r0 = g.R * 1.45, c = 0.85;
+  private drawStreamlines(ctx: CanvasRenderingContext2D, drops: { raw: number; th: number }[]): void {
+    const g = this.g, r0 = g.a, c = ValuesPumpComponent.SPIRAL;
     ctx.save();
     ctx.lineCap = 'round';
-    orbits.forEach((o, i) => {
-      if (o.R <= r0) return;
+    drops.forEach((o, i) => {
+      if (o.raw <= r0) return;
       const on = i === this.focus();
       ctx.beginPath();
-      for (let j = 0; j <= 28; j++) {
-        const r = r0 + ((o.R - r0) * j) / 28;
-        const th = o.th - c * Math.log(o.R / r);
-        const ex = r * Math.cos(th), ey = r * Math.sin(th) * g.q;
-        const px = g.x + ex * Math.cos(o.tilt) - ey * Math.sin(o.tilt);
-        const py = g.y + ex * Math.sin(o.tilt) + ey * Math.cos(o.tilt);
-        j ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+      for (let j = 0; j <= 32; j++) {
+        const u = j / 32, rr = r0 + (o.raw - r0) * u;
+        const th = o.th - c * Math.log(o.raw / rr);
+        const p = this.proj(this.deflect(rr, th, g.pr * u), th);
+        j ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y);
       }
       ctx.setLineDash(on ? [6, 9] : [3, 10]);
       ctx.lineDashOffset = -this.flowPh * (on ? 42 : 24);

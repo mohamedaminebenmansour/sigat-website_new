@@ -445,17 +445,32 @@
   border: 0; padding: 0; background: none; cursor: pointer; color: #0b2350; will-change: transform;
   transition: filter .3s;
 }
-.vp__bubble {
-  position: absolute; pointer-events: none; max-width: none;
-  width: calc(var(--pr) * 2.48); left: calc(var(--pr) * -0.306); top: calc(var(--pr) * -0.0204);
+/* the droplet's water lens (same glass sphere as the About values); JS stretches it with the vortex strain */
+.vp__planet .vp__lens {                                          /* beats the label rule `.vp__planet span` */
+  position: absolute; inset: 0; max-width: none; opacity: 1; border-radius: 50%; pointer-events: none; will-change: transform;
+  border: 1px solid rgba(255, 255, 255, .85);
+  background:
+    radial-gradient(circle at 33% 27%, rgba(255, 255, 255, .95) 0 6%, rgba(255, 255, 255, .4) 15%, transparent 32%),
+    radial-gradient(circle at 68% 78%, rgba(255, 255, 255, .35) 0 4%, transparent 18%),
+    radial-gradient(circle at 50% 56%, rgba(214, 242, 255, .6) 0%, rgba(120, 200, 255, .36) 58%, rgba(21, 101, 192, .44) 100%);
+  box-shadow:
+    inset 0 -10px 18px rgba(21, 101, 192, .35), inset 0 6px 12px rgba(255, 255, 255, .55),
+    0 0 16px rgba(80, 210, 255, .4), 0 12px 22px -12px rgba(4, 41, 79, .55);
 }
 .vp__planet i { position: relative; font-size: calc(var(--pr) * .42); color: #1565c0; margin-top: -.2em; }
 .vp__planet span {
   position: relative; max-width: 86%; font: 800 clamp(11px, calc(var(--pr) * .25), 15px)/1.1 'Sora', 'Tajawal', sans-serif; text-align: center; color: #04294f;
   text-shadow: 0 0 6px rgba(255, 255, 255, .95), 0 1px 0 rgba(255, 255, 255, .9);
-  opacity: calc(.25 + .75 * var(--near, 1));                       /* bubbles behind the pump keep a faint label */
+  opacity: calc(.62 + .38 * var(--near, 1));                       /* far droplets dim a little, but stay readable */
 }
 .vp__planet.is-focus { filter: drop-shadow(0 0 10px rgba(80, 240, 255, .95)); }
+/* hover: the water lens swells (JS) and its rim lights up */
+.vp__planet::after {
+  content: ''; position: absolute; inset: 1%; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity .35s;
+  border: 2px solid rgba(255, 255, 255, .95); box-shadow: 0 0 0 3px rgba(80, 240, 255, .35), 0 0 22px rgba(80, 240, 255, .75), inset 0 0 14px rgba(255, 255, 255, .5);
+}
+.vp__planet.is-hover::after { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .vp__planet::after { transition: none; } }
 .vp__planet:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radius: 50%; }
 .vp__panel {
   /* the value readout: icon tile · index · title · text · six dots */
@@ -513,16 +528,8 @@
 .xh__scene { position: relative; width: min(100%, 560px); aspect-ratio: 1; margin-inline: auto; container-type: inline-size; }
 @media (min-width: 1536px) { .xh__scene { width: min(100%, 640px); } }
 .xh__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.xh__pipe { fill: none; stroke: #c3d4e5; stroke-width: 24; }
-.xh__pipe--spoke { stroke-width: 15; stroke-linecap: round; }
-.xh__water { fill: none; stroke: #2f98ee; stroke-width: 15; }
-.xh__water--spoke { stroke-width: 8; stroke-linecap: round; opacity: .85; }
-.xh__flow { fill: none; stroke: rgba(255, 255, 255, .9); stroke-width: 3; stroke-dasharray: 4 22; stroke-linecap: round; animation: xh-flow 1.1s linear infinite; }
-.xh__flow--spoke { opacity: .35; animation-duration: 1.4s; }
-.xh__flow--spoke.is-on { opacity: 1; animation-duration: .35s; }
-@keyframes xh-flow { to { stroke-dashoffset: -26; } }
+.xh__pipes { position: absolute; left: 0; top: 0; pointer-events: none; } /* ring main + spokes: PipeRun canvas */
 .xh__bubble { fill: rgba(255, 255, 255, .6); }
-.xh__traveller { fill: #2f98ee; stroke: #fff; stroke-width: 1.5; opacity: 0; }
 .xh__node {
   position: absolute; width: 16.7%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
   display: grid; place-items: center; cursor: pointer; padding: 0;
@@ -558,13 +565,7 @@
 
 /* ---------- flow ---------- */
 .xf { position: relative; max-width: 960px; margin-inline: auto; }
-.xf__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.xf__glass { fill: none; stroke: #d5e3f0; stroke-width: 14; stroke-linecap: round; }
-.xf__wet { fill: none; stroke: #2196f3; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
-.xf__flowline { fill: none; stroke: rgba(255, 255, 255, .85); stroke-width: 2.5; stroke-dasharray: 3 16; stroke-linecap: round; animation: hx-flow .9s linear infinite; }
-.xf__head { transition: opacity .3s; }
-.xf__head circle { fill: #2196f3; stroke: #fff; stroke-width: 2.5; }
-.xf__head .xf__head-hl { fill: #fff; stroke: none; }
+.xf__cv { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; } /* visible slice of the S-bend pipe (PipeRun) */
 .xf__list { list-style: none; margin: 0; padding: 0; padding-inline-start: 52px; display: grid; gap: clamp(1.25rem, 3vw, 2rem); }
 @media (min-width: 768px) {
   .xf__card:nth-child(odd) { margin-inline-end: 9%; }
@@ -597,7 +598,7 @@
   .xf__card { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .xh__flow, .xf__flowline, .xf__tile-water svg, .xp-hero__img { animation: none !important; }
+  .xf__tile-water svg, .xp-hero__img { animation: none !important; }
 }
 
 /* =====================================================================
@@ -644,29 +645,17 @@
    PROJECTS · THE NETWORK  (nw-*): a water main with a branch + gate valve per project
    --------------------------------------------------------------------- */
 .nw { --gap: clamp(90px, 10vw, 150px); --tee: 92px; position: relative; padding: 1rem 0 2rem; }
-.nw__main {
-  position: absolute; z-index: 0; top: 0; bottom: 2rem; left: 50%; width: 16px; transform: translateX(-50%); border-radius: 8px;
-  background: linear-gradient(90deg, rgba(190, 220, 255, .28), rgba(190, 220, 255, .1) 40%, rgba(190, 220, 255, .3));
-  box-shadow: inset 0 0 0 1.5px rgba(190, 220, 255, .35);
-}
-.nw__main::after { content: ''; position: absolute; left: -5px; right: -5px; bottom: -6px; height: 10px; border-radius: 3px; background: #8fa3b6; } /* end cap */
-.nw__mainWater {
-  position: absolute; left: 3px; right: 3px; top: 0; height: 0; border-radius: 5px;
-  background: repeating-linear-gradient(180deg, rgba(255, 255, 255, .55) 0 8px, transparent 8px 30px), linear-gradient(90deg, #1565c0, #4fb3ff 50%, #1565c0);
-  background-size: 100% 30px, 100% 100%; animation: nw-down .9s linear infinite;
-}
-.nw__mainWater::after { content: ''; position: absolute; left: -1px; right: -1px; bottom: -3px; height: 6px; border-radius: 50%; background: rgba(220, 245, 255, .95); } /* meniscus */
-@keyframes nw-down { to { background-position: 0 30px, 0 0; } }
+.nw__cv { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; will-change: transform; } /* main + branches: PipeRun canvas (visible slice) */
+.nw__main { position: absolute; z-index: 0; top: 0; bottom: 2rem; left: 50%; width: 16px; transform: translateX(-50%); pointer-events: none; } /* geometry anchor; the glass is drawn on the canvas */
+.nw__main::after { content: ''; position: absolute; left: -5px; right: -5px; bottom: -6px; height: 10px; border-radius: 3px; background: #8fa3b6; } /* blind flange: the main is capped */
 .nw__list { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--gap); row-gap: 1.4rem; }
 .nw__row { position: relative; align-self: start; }
 
 /* branch: from the main to the card, with its tee, its water and its gate valve */
-.nw__branch { position: absolute; top: var(--tee); right: calc(var(--gap) / -2); width: calc(var(--gap) / 2); height: 12px; border-radius: 6px; background: rgba(190, 220, 255, .22); box-shadow: inset 0 0 0 1.5px rgba(190, 220, 255, .3); }
+.nw__branch { position: absolute; top: var(--tee); right: calc(var(--gap) / -2); width: calc(var(--gap) / 2); height: 12px; } /* the branch pipe itself is on the canvas */
 .nw__row--r .nw__branch { right: auto; left: calc(var(--gap) / -2); }
 .nw__tee { position: absolute; top: 50%; right: -14px; width: 28px; height: 28px; transform: translateY(-50%); border-radius: 50%; background: radial-gradient(circle at 35% 35%, #d4dee8, #6f8295); box-shadow: 0 2px 6px rgba(0, 0, 0, .4); }
 .nw__row--r .nw__tee { right: auto; left: -14px; }
-.nw__bwater { position: absolute; inset: 3px; border-radius: 4px; background: linear-gradient(180deg, #4fb3ff, #1565c0); transform: scaleX(0); transform-origin: right; transition: transform .8s cubic-bezier(.5, 0, .3, 1) .55s; }
-.nw__row--r .nw__bwater { transform-origin: left; }
 .nw__valve { position: absolute; left: 50%; bottom: 2px; width: 34px; transform: translateX(-50%); overflow: visible; }
 .nw__vbody { fill: #1a66c4; stroke: #8ec8f4; stroke-width: 1.2; }
 .nw__vstem { fill: #c2d4e2; }
@@ -676,7 +665,6 @@
 .nw__hub { fill: #6f8295; }
 .nw__row.is-on .nw__wheel { transform: translateY(-14px) rotate(-540deg); }
 .nw__row.is-on .nw__rim, .nw__row.is-on .nw__wheel line { stroke: var(--hx-orange); }
-.nw__row.is-on .nw__bwater { transform: scaleX(1); }
 
 /* card */
 .nw__card {
@@ -764,11 +752,10 @@
   .nw__row, .nw__row--r { grid-column: 1 !important; grid-row: auto !important; }
   .nw__branch, .nw__row--r .nw__branch { right: auto; left: -30px; width: 30px; }
   .nw__tee, .nw__row--r .nw__tee { right: auto; left: -14px; width: 22px; height: 22px; }
-  .nw__bwater, .nw__row--r .nw__bwater { transform-origin: left; }
   .nw__valve { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .nw__mainWater, .fl, .spin, .salt, .pulse { animation: none !important; }
+  .fl, .spin, .salt, .pulse { animation: none !important; }
 }
 
 
@@ -1045,17 +1032,9 @@
 .ci { background: linear-gradient(180deg, #eef7fd 0, #ffffff 520px); }
 .ci__form { position: relative; }
 @media (min-width: 1024px) { .ci__form { padding-inline-start: 3.2rem; } }
-.ci__pipe {
-  display: none; position: absolute; inset-inline-start: .6rem; top: .3rem; bottom: 4.2rem; width: 18px; border-radius: 10px;
-  background: linear-gradient(90deg, rgba(185, 232, 255, .55), rgba(255, 255, 255, .9) 40%, rgba(185, 232, 255, .55));
-  box-shadow: inset 0 0 0 1.5px rgba(25, 100, 200, .45), 0 0 0 5px rgba(90, 210, 255, .08);
-}
+.ci__pipe { display: none; position: absolute; inset-inline-start: .6rem; top: .3rem; bottom: 4.2rem; width: 18px; }
 @media (min-width: 1024px) { .ci__pipe { display: block; } }
-.ci__pipe i {
-  position: absolute; left: 3px; right: 3px; top: 3px; border-radius: 7px; transition: height .7s cubic-bezier(.3, .7, .2, 1);
-  background: linear-gradient(90deg, #1565c0, #4fb3ff 45%, #1565c0);
-}
-.ci__pipe i::after { content: ''; position: absolute; left: 0; right: 0; bottom: -3px; height: 6px; border-radius: 50%; background: rgba(220, 245, 255, .9); }
+.ci__cv { position: absolute; left: -9px; top: 0; pointer-events: none; } /* the glass pipe and its water: PipeRun canvas */
 .ci__flange { position: absolute; inset-inline-start: -.5rem; width: 34px; height: 6px; border-radius: 3px; background: #8fa4b8; }
 .ci__flange.is-on { background: #ff7a1a; }
 .ci__head .hx-eyebrow { justify-content: center; }
@@ -1422,14 +1401,11 @@ textarea.ci-input { resize: vertical; }
   [dir="rtl"] .nw__row--r .nw__branch { left: auto; right: calc(var(--gap) / -2); }
   [dir="rtl"] .nw__tee { right: auto; left: -14px; }
   [dir="rtl"] .nw__row--r .nw__tee { left: auto; right: -14px; }
-  [dir="rtl"] .nw__bwater { transform-origin: left; }
-  [dir="rtl"] .nw__row--r .nw__bwater { transform-origin: right; }
 }
 @media (max-width: 767px) {
   [dir="rtl"] .nw__main { left: auto; right: 14px; }
   [dir="rtl"] .nw__branch, [dir="rtl"] .nw__row--r .nw__branch { left: auto; right: -30px; }
   [dir="rtl"] .nw__tee, [dir="rtl"] .nw__row--r .nw__tee { left: auto; right: -14px; }
-  [dir="rtl"] .nw__bwater, [dir="rtl"] .nw__row--r .nw__bwater { transform-origin: right; }
 }
 
 /* Project detail ring: in RTL its column is on the left, so the composition is mirrored —
