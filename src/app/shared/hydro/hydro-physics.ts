@@ -62,23 +62,34 @@ export class WaveSurface {
     this.width = Math.max(1, width);
   }
 
-  /** Fixed-substep integration keeps the solver stable at any frame rate. */
+  /** Leftover frame time not yet integrated (always < one substep). */
+  private acc = 0;
+  private static readonly SUB = 1 / 240;
+
+  /**
+   * Integrate with a STRICTLY fixed substep; the leftover is carried to the next frame.
+   * Never integrate a partial step: on real phones frame times jitter (16, 18, 33 ms…), and
+   * alternating step sizes near the CFL limit pump energy into the grid-scale mode
+   * (parametric instability -> the surface turns into a column-by-column sawtooth).
+   * Desktops and DevTools emulation run at a steady 60 Hz = exactly 4 substeps, which hid it.
+   */
   step(dt: number): void {
     this.time += dt;
-    const sub = 1 / 240;
-    let t = Math.min(dt, 1 / 20);
-    while (t > 1e-6) {
-      const h = Math.min(sub, t);
-      this.integrate(h);
-      t -= h;
+    const sub = WaveSurface.SUB;
+    this.acc = Math.min(this.acc + Math.min(dt, 1 / 20), 1 / 20);
+    while (this.acc >= sub) {
+      this.integrate(sub);
+      this.acc -= sub;
     }
+    // safety net: never let a bad input (NaN/∞ forcing) poison the surface for good
+    if (!Number.isFinite(this.h[this.n >> 1] + this.v[this.n >> 1])) { this.h.fill(0); this.v.fill(0); }
   }
 
   private integrate(dt: number): void {
     const { n, h, v, lap } = this;
     const dx = this.width / (n - 1);
-    // CFL guard: c·dt/dx must stay < 1; 0.5 leaves margin for the spring, damping and forcing terms
-    // (at 0.9 a fine grid on phones, ~1.3 px per column, slowly blew up under a steady jet).
+    // CFL guard: c·dt/dx must stay < 1; 0.5 leaves margin for the spring, damping and forcing terms.
+    // dt is always SUB, so c is the same every step (a varying c is itself a parametric pump).
     const c = Math.min(this.speed, (0.5 * dx) / dt);
     const c2 = (c * c) / (dx * dx);
     for (let i = 0; i < n; i++) {
