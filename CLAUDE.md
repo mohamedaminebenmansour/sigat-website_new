@@ -10,8 +10,10 @@ section and every page. The animations must look physically right to a hydraulic
 - Angular 18 standalone components (no NgModules), Tailwind 3, ngx-translate (fr default, en, ar = RTL).
 - `npx ng build` — must pass. Per-component style budget is 12 kB, so put large CSS in `src/styles/hydro.css`.
 - `npm start` runs the dev server.
-- **Don't open these** unless asked: `dist/`, `node_modules/`, `*.log`, `playground/`, `media-source/`,
-  `v3d-*.mjs`, `verify-*.json`, `_git*.txt`, `HOME_*.md` (old reports).
+- `npm ci` installs from the committed `package-lock.json`; after adding a dependency, commit the updated lock file.
+- Initial bundle budget is 500 KiB (shown as 512 kB). Keep heavy data and CSS out of it: the site search loads
+  project/expertise data on first focus, and Leaflet's CSS is a separate `leaflet.css` loaded by `project-map`.
+- **Don't open these** unless asked: `dist/`, `node_modules/`, `*.log`, `media-source/` (local scratch, git-ignored).
 - `src/app/features/about/components/values-3d.*` is the owner's own work in progress. **Don't modify it.**
 
 ## Where things are
