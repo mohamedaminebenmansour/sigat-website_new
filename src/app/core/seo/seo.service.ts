@@ -9,7 +9,7 @@ import { filter } from 'rxjs';
 /** The one public address (https + www); http and the bare domain 301 here (public/.htaccess). */
 export const SITE_ORIGIN = 'https://www.sigatbusiness.com';
 
-const PAGES = ['home', 'about', 'expertise', 'projects', 'hse', 'partnerships', 'careers', 'legal', 'contact', 'capabilities', 'media'];
+const PAGES = ['home', 'about', 'expertise', 'projects', 'hse', 'partnerships', 'careers', 'legal', 'contact', 'media'];
 
 /**
  * Per-page <title>, meta description and Open Graph tags, in the active language.
@@ -40,8 +40,11 @@ export class SeoService {
     const url = SITE_ORIGIN + (path === '/' ? '/home' : path);
     this.setCanonical(url);
     this.meta.updateTag({ property: 'og:url', content: url });
-    this.i18n.get([`seo_${page}_t`, `seo_${page}_d`]).subscribe(tr => {
-      const t = tr[`seo_${page}_t`], d = tr[`seo_${page}_d`];
+    // one trade (/expertise/:slug): its own title + description (exp_<slug>_title / _desc)
+    const trade = page === 'expertise' ? path.split('/')[2]?.replace(/-/g, '_') : '';
+    const [tk, dk] = trade ? [`exp_${trade}_title`, `exp_${trade}_desc`] : [`seo_${page}_t`, `seo_${page}_d`];
+    this.i18n.get([tk, dk]).subscribe(tr => {
+      const t = tr[tk], d = tr[dk];
       const full = page === 'home' ? t : `${t} | SIGAT`;
       this.title.setTitle(full);
       this.meta.updateTag({ name: 'description', content: d });

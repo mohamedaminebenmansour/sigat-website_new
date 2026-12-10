@@ -9,7 +9,7 @@ import { SearchHit, SearchKind, SiteSearchService, norm } from '../../core/searc
 
 /** Primary links shown in the bar; the rest live under "Plus" and in the mobile menu. */
 const PRIMARY = ['/home', '/about', '/expertise', '/projects', '/contact'];
-const MORE_ICON: Record<string, string> = { '/hse': 'fa-helmet-safety', '/partnerships': 'fa-handshake', '/careers': 'fa-user-plus', '/capabilities': 'fa-truck-monster', '/media': 'fa-photo-film' };
+const MORE_ICON: Record<string, string> = { '/hse': 'fa-helmet-safety', '/partnerships': 'fa-handshake', '/careers': 'fa-user-plus', '/media': 'fa-photo-film' };
 
 @Component({
   selector: 'app-header',

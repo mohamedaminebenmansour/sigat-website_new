@@ -20,7 +20,7 @@ interface Entry extends SearchHit { hay: string; }
 
 const PAGE_ICON: Record<string, string> = {
   '/home': 'fa-house', '/about': 'fa-building', '/expertise': 'fa-gears', '/projects': 'fa-diagram-project',
-  '/hse': 'fa-helmet-safety', '/partnerships': 'fa-handshake', '/careers': 'fa-user-plus', '/contact': 'fa-envelope', '/legal': 'fa-scale-balanced',
+  '/hse': 'fa-helmet-safety', '/partnerships': 'fa-handshake', '/careers': 'fa-user-plus', '/contact': 'fa-envelope', '/legal': 'fa-scale-balanced', '/media': 'fa-photo-film',
 };
 
 /** everyday words people type for each page (fr / en / ar), on top of its title and description */
@@ -31,6 +31,7 @@ const PAGE_WORDS: Record<string, string[]> = {
   '/projects': ['chantier', 'chantiers', 'reference', 'references', 'realisations', 'works', 'site', 'مشاريع'],
   '/partnerships': ['fournisseur', 'supplier', 'sous-traitant', 'subcontractor', 'groupement', 'partenaire', 'partner', 'شراكة'],
   '/expertise': ['metier', 'metiers', 'services', 'savoir-faire', 'خبرة'],
+  '/media': ['photos', 'photo', 'video', 'videos', 'film', 'galerie', 'gallery', 'images', 'صور', 'فيديو'],
   '/about': ['histoire', 'history', 'valeurs', 'values', 'societe', 'company', 'من نحن'],
 };
 

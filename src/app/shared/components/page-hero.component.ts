@@ -22,6 +22,7 @@ import { WavePipeComponent } from '../hydraulics/wave-pipe.component';
       <div class="hx-container xp-hero__copy">
         <nav class="xp-crumb" aria-label="breadcrumb">
           <a routerLink="/home">{{ 'nav_home' | translate }}</a> <span aria-hidden="true">/</span>
+          @if (parent()) { <a [routerLink]="parent()">{{ parentLabel() | translate }}</a> <span aria-hidden="true">/</span> }
           <span aria-current="page">{{ crumb() | translate }}</span>
         </nav>
         <p class="hx-eyebrow hx-eyebrow--light">{{ kicker() | translate }}</p>
@@ -42,4 +43,7 @@ export class PageHeroComponent {
   readonly fillBelow = input('#ffffff');
   readonly phase = input(1.1);
   readonly short = input(false);
+  /** optional middle crumb (route + label key), e.g. Expertise on /expertise/:slug */
+  readonly parent = input('');
+  readonly parentLabel = input('');
 }
