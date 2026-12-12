@@ -2,7 +2,8 @@ import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
 import { provideRouter, withInMemoryScrolling } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { provideTranslateService } from '@ngx-translate/core';
-import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
+import { TranslateLoader } from '@ngx-translate/core';
+import { BundledTranslateLoader } from './core/i18n/bundled-translate-loader';
 
 import { routes } from './app.routes';
 
@@ -12,11 +13,8 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' })),
     provideHttpClient(),
     provideTranslateService({
-      lang: 'fr'
-    }),
-    provideTranslateHttpLoader({
-      prefix: 'assets/i18n/',
-      suffix: '.json'
+      lang: 'fr',
+      loader: { provide: TranslateLoader, useClass: BundledTranslateLoader }
     })
   ]
 };

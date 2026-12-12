@@ -57,7 +57,6 @@ import { CareersReservoirComponent } from './careers-reservoir.component';
                 <p>{{ 'careers_job_' + o.id + '_desc' | translate }}</p>
                 <div class="cr-job__meta">
                   <span><i class="fa-solid fa-location-dot" aria-hidden="true"></i>{{ o.place | translate }}</span>
-                  <span><i class="fa-regular fa-file-lines" aria-hidden="true"></i>{{ 'careers_contract_' + o.contract | translate }}</span>
                 </div>
               </div>
               <a class="hx-btn hx-btn--primary cr-job__btn" routerLink="/contact" [queryParams]="{ type: 'job', role: o.role }">{{ 'careers_apply' | translate }}</a>
