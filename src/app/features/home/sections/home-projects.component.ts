@@ -50,9 +50,9 @@ import { HxRevealDirective } from '../../../shared/hydro/hx-reveal.directive';
 })
 export class HomeProjectsComponent {
   readonly projects = [
-    { key: '1', img: 'assets/media/projects/aep-ouled-khalfallah/cover', year: '2023', route: '/projects/1' },
-    { key: '2', img: 'assets/media/gallery/20231222-pipeline', year: '2023', route: '/projects/2' },
-    { key: '3', img: 'assets/media/gallery/20240428-station', year: '2024', route: '/projects/3' },
-    { key: '4', img: 'assets/media/gallery/20230618-riprap', year: '2023', route: '/projects/6' }
+    { key: '1', img: 'assets/media/projects/aep-ouled-khalfallah/cover', year: '2025–26', route: '/projects/1' },
+    { key: '2', img: 'assets/media/projects/aep-hajeb-el-ayoun/7', year: '2025–26', route: '/projects/3' },
+    { key: '3', img: 'assets/media/projects/aep-sidi-rebah/cover', year: '2025–26', route: '/projects/4' },
+    { key: '4', img: 'assets/media/projects/aep-guattar/cover', year: '2025', route: '/projects/6' }
   ];
 }

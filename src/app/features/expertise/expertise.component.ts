@@ -20,8 +20,8 @@ import { ExpertiseFlowComponent } from './components/expertise-flow.component';
   imports: [RouterLink, TranslatePipe, WavePipeComponent, HxRevealDirective, ExpertiseHubComponent, ExpertiseFlowComponent],
   template: `
     <section class="xp-hero">
-      <img class="xp-hero__img" src="assets/media/gallery/20231229-pipeline-1280.webp"
-           srcset="assets/media/gallery/20231229-pipeline-768.webp 768w, assets/media/gallery/20231229-pipeline-1280.webp 1280w, assets/media/gallery/20231229-pipeline.webp 1920w"
+      <img class="xp-hero__img" src="assets/media/hero/expertise-hero-1280.webp"
+           srcset="assets/media/hero/expertise-hero-768.webp 768w, assets/media/hero/expertise-hero-1280.webp 1280w, assets/media/hero/expertise-hero.webp 1920w"
            sizes="100vw" alt="" fetchpriority="high" />
       <div class="xp-hero__shade" aria-hidden="true"></div>
       <div class="hx-container xp-hero__copy">

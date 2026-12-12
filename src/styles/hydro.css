@@ -20,6 +20,10 @@
 
 .hx-display { font-family: 'Sora', system-ui, sans-serif; }
 [dir='rtl'] .hx-display { font-family: 'Tajawal', 'Sora', system-ui, sans-serif; }
+/* Simplified Chinese: Latin stays in Sora, CJK glyphs come from Noto Sans SC (unicode-range slices) */
+html[lang^='zh'] body { font-family: 'Sora', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif; }
+html[lang^='zh'] .hx-display { font-family: 'Sora', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; letter-spacing: 0; }
+html[lang^='zh'] .hx-eyebrow { letter-spacing: .08em; }
 
 .hx-container { width: min(1200px, 100% - 2rem); margin-inline: auto; }
 

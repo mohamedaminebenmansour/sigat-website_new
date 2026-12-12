@@ -67,23 +67,23 @@ interface StoryGalleryImage {
 
 const GALLERY_IMAGES: readonly StoryGalleryImage[] = [
   {
-    src: 'assets/media/company-story-gallery/story-01.webp',
-    alt: 'SIGAT hydraulic infrastructure construction site',
+    src: 'assets/media/projects/aep-ouled-khalfallah/9.webp',
+    alt: 'SIGAT — Ouled Khalfallah drinking-water scheme, technical buildings at handover',
     objectPosition: 'center center',
   },
   {
-    src: 'assets/media/company-story-gallery/story-02.webp',
-    alt: 'SIGAT pipeline installation project',
+    src: 'assets/media/projects/aep-zaghdoud/cover.webp',
+    alt: 'SIGAT — Zaghdoud, 100 m³ elevated water tower, 20 m',
     objectPosition: 'center center',
   },
   {
-    src: 'assets/media/company-story-gallery/story-03.webp',
-    alt: 'SIGAT civil engineering works',
+    src: 'assets/media/projects/aep-ouled-khalfallah/4.webp',
+    alt: 'SIGAT — concrete pour of a 500 m³ semi-buried reservoir',
     objectPosition: 'center center',
   },
   {
-    src: 'assets/media/company-story-gallery/story-04.webp',
-    alt: 'SIGAT riprap and terrain stabilization',
+    src: 'assets/media/projects/aep-sidi-rebah/3.webp',
+    alt: 'SIGAT — Sidi Rebah, reservoir wall formwork',
     objectPosition: 'center center',
   },
 ];

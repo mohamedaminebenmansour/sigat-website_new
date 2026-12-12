@@ -46,6 +46,18 @@ export interface Project {
   /** Contract value band (TND, excl. tax) for the references table: < 1 M, 1–5 M, 5–10 M, > 10 M. */
   amount?: 'lt1' | '1_5' | '5_10' | 'gt10';
 
+  /** Governorate (region) — used for the "regions" count and the references table. */
+  governorate?: string;
+
+  /** Funding source, i18n key (e.g. 'fund_afdb'). */
+  fundingKey?: string;
+
+  /** Joint venture, e.g. 'SIGAT / NGNET'. Empty = SIGAT alone. */
+  jv?: string;
+
+  /** Contractual completion time in days. */
+  durationDays?: number;
+
   /** Delivery status for the references table. */
   status?: 'done' | 'ongoing';
 
@@ -79,6 +91,8 @@ export interface ProjectMetric {
   value: string;
   /** Optional unit rendered next to the value. */
   unit?: string;
+  /** Optional translatable unit (i18n key), wins over `unit`. */
+  unitKey?: string;
 }
 
 export interface ProjectGeo {

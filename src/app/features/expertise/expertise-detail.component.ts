@@ -1,247 +1,175 @@
-import { Component, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Component, ViewEncapsulation, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { map } from 'rxjs';
 import { MockDataService } from '../../core/services/mock-data.service';
-import { Expertise } from '../../core/models/expertise.model';
+import { PageHeroComponent } from '../../shared/components/page-hero.component';
+import { HxRevealDirective } from '../../shared/hydro/hx-reveal.directive';
+import { HxWaveEdgeComponent } from '../../shared/hydro/hx-wave-edge.component';
+import { ExpertiseScopeComponent } from './components/expertise-scope.component';
+import { TRADES } from './expertise-detail.data';
 
-interface PipeType {
-  name: string;
-  description: string;
-  applications: string;
-  icon: string;
-}
-
-interface MethodologyStep {
-  step: number;
-  title: string;
-  description: string;
-}
-
+/**
+ * EXPERTISE DETAIL — one trade (/expertise/:slug), fully translated (xd_* + exp_* keys).
+ *  1. Hero: the trade's field photo; its lower edge is the glass pipe (the page's only joint).
+ *  2. Scope: the trade's works as branches on a main that fills on scroll (white → foam).
+ *  3. Specialties (owner's brief) + materials (hydraulics only): foam.
+ *  4. Method: how the work is executed, step by step, under the surface (navy).
+ *  5. On site: SIGAT projects of this kind + the other trades (navy), wave up into
+ *  6. CTA on light water #eaf5fd (= LAST_SECTION_COLOR for /expertise/:slug) → footer.
+ * Unknown slugs go back to /expertise.
+ */
 @Component({
   selector: 'app-expertise-detail',
   standalone: true,
-  imports: [RouterLink, TranslatePipe],
+  encapsulation: ViewEncapsulation.None,
+  styleUrl: './expertise-detail.css',
+  imports: [RouterLink, TranslatePipe, PageHeroComponent, HxRevealDirective, HxWaveEdgeComponent, ExpertiseScopeComponent],
   template: `
-    <div class="min-h-screen bg-white">
-      @if (isHydraulic) {
-        <!-- HYDRAULIC EXPERTISE DETAIL -->
-        <!-- Hero -->
-        <section class="relative h-64 md:h-80 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1541888946425-d81bb50b2e0b?w=1600&q=80');">
-          <div class="absolute inset-0 bg-blue-900/60"></div>
-          <div class="absolute inset-0 flex items-center">
-            <div class="container mx-auto px-4">
-              <a routerLink="/expertise" class="inline-flex items-center gap-2 text-white/80 hover:text-white mb-4 transition-colors text-sm">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-                </svg>
-                {{ 'expertise_back' | translate }}
-              </a>
-              <h1 class="text-3xl md:text-5xl font-bold text-white">{{ 'expertise_hydraulic_title' | translate }}</h1>
-              <p class="text-gray-200 text-lg mt-3 max-w-2xl">{{ 'expertise_hydraulic_subtitle' | translate }}</p>
-            </div>
+    @if (x(); as e) {
+      <app-page-hero [photo]="e.image ?? 'assets/media/gallery/20231229-pipeline'" [crumb]="e.titleKey!"
+        parent="/expertise" parentLabel="nav_expertise" kicker="xd_kicker" [title]="e.titleKey!" [sub]="e.descriptionKey!"
+        fillBelow="#ffffff" [phase]="1.3">
+        <a routerLink="/contact" [queryParams]="{ type: 'client' }" class="hx-btn hx-btn--primary">{{ 'xd_cta_btn' | translate }}</a>
+        <a routerLink="/expertise" class="hx-btn hx-btn--ghost"><i class="fa-solid fa-arrow-left xd-back" aria-hidden="true"></i> {{ 'xd_back' | translate }}</a>
+      </app-page-hero>
+
+      <section class="pg xd-scope xd-scope--foam">
+        <div class="hx-container xd-scope__grid">
+          <header class="hx-head hx-reveal xd-scope__head" hxReveal>
+            <p class="hx-eyebrow">{{ 'xd_scope_kicker' | translate }}</p>
+            <h2 class="hx-h2 hx-display">{{ 'xd_scope_title' | translate }}</h2>
+            <p class="hx-lead hx-lead--dark">{{ 'xd_' + t().key + '_intro' | translate }}</p>
+          </header>
+          <app-expertise-scope [items]="e.detailKeys ?? []" [icons]="t().icons" />
+        </div>
+      </section>
+
+      <section class="pg pg--foam xd-specs" [class.xd-sink]="!t().materials">
+        <div class="hx-container">
+          <header class="hx-head hx-reveal" hxReveal>
+            <p class="hx-eyebrow">{{ 'xd_specs_kicker' | translate }}</p>
+            <h2 class="hx-h2 hx-display">{{ 'xd_specs_title' | translate }}</h2>
+          </header>
+          <div class="pg-grid xd-specs__grid">
+            @for (sp of t().specs; track sp.k; let i = $index) {
+              <article class="pg-card xd-spec hx-reveal" hxReveal [style.--d]="i * 0.1 + 's'">
+                <span class="xd-spec__icon" aria-hidden="true"><i class="fa-solid {{ sp.icon }}"></i></span>
+                <h3>{{ 'xd_sp_' + sp.k + '_t' | translate }}</h3>
+                <p>{{ 'xd_sp_' + sp.k + '_d' | translate }}</p>
+                <ul class="xd-spec__list">
+                  @for (n of range(sp.n); track n) { <li>{{ 'xd_sp_' + sp.k + '_l' + n | translate }}</li> }
+                </ul>
+              </article>
+            }
           </div>
-        </section>
+        </div>
+        @if (!t().materials) { <app-hx-wave-edge color="#0a3d73" /> }
+      </section>
 
-        <!-- Pipe Types -->
-        <section class="py-16 md:py-20">
-          <div class="container mx-auto px-4">
-            <h2 class="text-3xl font-bold text-gray-900 text-center mb-4">{{ 'expertise_hydraulic_pipes_title' | translate }}</h2>
-            <div class="w-16 h-1 bg-orange-500 mx-auto rounded-full mb-12"></div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-              @for (pipe of pipeTypes; track pipe.name) {
-                <div class="bg-gray-50 rounded-lg p-8 border border-gray-200 hover:shadow-lg transition-shadow">
-                  <div class="text-4xl text-blue-900 mb-4">
-                    <i [class]="pipe.icon"></i>
-                  </div>
-                  <h3 class="text-xl font-bold text-gray-900 mb-3">{{ pipe.name }}</h3>
-                  <p class="text-gray-600 text-sm leading-relaxed mb-4">{{ pipe.description }}</p>
-                  <div>
-                    <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Applications</p>
-                    <p class="text-gray-700 text-sm">{{ pipe.applications }}</p>
-                  </div>
+      @if (t().materials; as mats) {
+        <section class="pg pg--foam xd-sink">
+          <div class="hx-container">
+            <header class="hx-head hx-reveal" hxReveal>
+              <p class="hx-eyebrow">{{ 'xd_mat_kicker' | translate }}</p>
+              <h2 class="hx-h2 hx-display">{{ 'xd_mat_title' | translate }}</h2>
+            </header>
+            <div class="pg-grid">
+              @for (m of mats; track m.k) {
+                <div class="pg-card xd-mat xd-mat--{{ m.k }} hx-reveal" hxReveal>
+                  <span class="xd-mat__bore" aria-hidden="true"><i></i></span>
+                  <h3>{{ 'xd_mat_' + m.k + '_t' | translate }}</h3>
+                  <p>{{ 'xd_mat_' + m.k + '_d' | translate }}</p>
+                  <p class="xd-mat__use"><b>{{ 'xd_mat_use' | translate }}</b> {{ 'xd_mat_' + m.k + '_u' | translate }}</p>
                 </div>
               }
             </div>
           </div>
+          <app-hx-wave-edge color="#0a3d73" />
         </section>
-
-        <!-- Methodology Timeline -->
-        <section class="py-16 md:py-20 bg-gray-50">
-          <div class="container mx-auto px-4">
-            <h2 class="text-3xl font-bold text-gray-900 text-center mb-4">{{ 'expertise_hydraulic_methodology_title' | translate }}</h2>
-            <div class="w-16 h-1 bg-orange-500 mx-auto rounded-full mb-4"></div>
-            <p class="text-gray-600 text-center max-w-2xl mx-auto mb-12">{{ 'expertise_hydraulic_methodology_subtitle' | translate }}</p>
-
-            <div class="max-w-3xl mx-auto">
-              @for (step of methodology; track step.step) {
-                <div class="relative flex gap-6 pb-12 last:pb-0">
-                  <!-- Timeline line -->
-                  @if (step.step < methodology.length) {
-                    <div class="absolute left-5 top-10 bottom-0 w-0.5 bg-blue-200"></div>
-                  }
-
-                  <!-- Step number circle -->
-                  <div class="relative z-10 flex-shrink-0 w-10 h-10 rounded-full bg-blue-900 text-white flex items-center justify-center font-bold text-sm">
-                    {{ step.step }}
-                  </div>
-
-                  <!-- Content -->
-                  <div class="flex-1 bg-white rounded-lg p-6 shadow-sm border border-gray-100">
-                    <h3 class="text-lg font-bold text-gray-900 mb-2">{{ step.title }}</h3>
-                    <p class="text-gray-600 text-sm leading-relaxed">{{ step.description }}</p>
-                  </div>
-                </div>
-              }
-            </div>
-          </div>
-        </section>
-
-        <!-- CTA -->
-        <section class="py-12 bg-blue-900">
-          <div class="container mx-auto px-4 text-center">
-            <h3 class="text-2xl font-bold text-white mb-4">{{ 'expertise_hydraulic_cta_title' | translate }}</h3>
-            <a routerLink="/contact" class="inline-block bg-orange-500 hover:bg-orange-600 text-white font-semibold px-8 py-3 rounded-lg transition-colors">
-              {{ 'expertise_hydraulic_cta_btn' | translate }}
-            </a>
-          </div>
-        </section>
-      } @else {
-        <!-- GENERIC EXPERTISE DETAIL -->
-        @if (expertise(); as e) {
-          <section class="relative h-64 md:h-80 bg-cover bg-center" style="background-image: url('https://images.unsplash.com/photo-1504917595217-d4dc5ebe6122?w=1600&q=80');">
-            <div class="absolute inset-0 bg-blue-900/60"></div>
-            <div class="absolute inset-0 flex items-center">
-              <div class="container mx-auto px-4">
-                <a routerLink="/expertise" class="inline-flex items-center gap-2 text-white/80 hover:text-white mb-4 transition-colors text-sm">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-                  </svg>
-                  Back to Expertise
-                </a>
-                <h1 class="text-3xl md:text-5xl font-bold text-white">{{ e.title }}</h1>
-                <p class="text-gray-200 text-lg mt-3 max-w-2xl">{{ e.description }}</p>
-              </div>
-            </div>
-          </section>
-
-          <section class="py-16 md:py-20">
-            <div class="container mx-auto px-4 max-w-4xl">
-              <h2 class="text-2xl font-bold text-gray-900 mb-6">Key Capabilities</h2>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                @for (detail of e.details; track detail) {
-                  <div class="flex items-start gap-3 bg-gray-50 rounded-lg p-4">
-                    <svg class="w-5 h-5 text-orange-500 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                      <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
-                    </svg>
-                    <span class="text-gray-700">{{ detail }}</span>
-                  </div>
-                }
-              </div>
-
-              <div class="mt-12 text-center">
-                <a routerLink="/contact" class="inline-block bg-blue-900 hover:bg-blue-800 text-white font-semibold px-8 py-3 rounded-lg transition-colors">
-                  Discuss Your {{ e.title }} Needs
-                </a>
-              </div>
-            </div>
-          </section>
-        } @else {
-          <div class="py-20 text-center">
-            <p class="text-gray-500 text-lg">Expertise area not found</p>
-            <a routerLink="/expertise" class="inline-block mt-4 text-blue-900 hover:underline font-medium">&larr; Back to Expertise</a>
-          </div>
-        }
       }
-    </div>
+
+      <section class="pg pg--navy xd-method">
+        <div class="hx-container">
+          <header class="hx-head hx-reveal" hxReveal>
+            <p class="hx-eyebrow hx-eyebrow--light">{{ 'xd_method_kicker' | translate }}</p>
+            <h2 class="hx-h2 hx-display">{{ 'xd_method_title' | translate }}</h2>
+          </header>
+          <ol class="pg-steps">
+            @for (n of steps(); track n) {
+              <li class="hx-reveal" hxReveal>
+                <b>{{ 'xd_' + t().key + '_s' + n + '_t' | translate }}</b>
+                <span>{{ 'xd_' + t().key + '_s' + n + '_d' | translate }}</span>
+              </li>
+            }
+          </ol>
+
+          @if (projects().length) {
+            <header class="hx-head hx-head--split xd-proj__head hx-reveal" hxReveal>
+              <div>
+                <p class="hx-eyebrow hx-eyebrow--light">{{ 'xd_proj_kicker' | translate }}</p>
+                <h2 class="hx-h2 hx-display">{{ 'xd_proj_title' | translate }}</h2>
+              </div>
+              <a routerLink="/projects" class="hx-link hx-link--light">{{ 'xd_proj_all' | translate }} <i class="fa-solid fa-arrow-right xd-fwd" aria-hidden="true"></i></a>
+            </header>
+            <div class="xd-proj">
+              @for (p of projects(); track p.id) {
+                <a class="xd-proj__card hx-reveal" hxReveal [routerLink]="['/projects', p.id]">
+                  <img [src]="p.media?.cover ?? p.imageUrl" alt="" loading="lazy" decoding="async" />
+                  <span class="xd-proj__body">
+                    <span class="xd-proj__chip">{{ 'pj_work_' + (p.work ?? 'supply') | translate }} · {{ p.year }}</span>
+                    <span class="xd-proj__title hx-display">{{ p.title }}</span>
+                    <span class="xd-proj__loc"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> {{ p.location }}</span>
+                  </span>
+                </a>
+              }
+            </div>
+          }
+
+          <nav class="xd-other" [attr.aria-label]="'xd_other_title' | translate">
+            <p class="hx-eyebrow hx-eyebrow--light">{{ 'xd_other_title' | translate }}</p>
+            <div class="xd-other__list">
+              @for (o of others(); track o.id) {
+                <a [routerLink]="['/expertise', o.slug]" class="xd-other__link">
+                  <i [class]="o.iconClass" aria-hidden="true"></i><span>{{ o.titleKey! | translate }}</span>
+                  <i class="fa-solid fa-arrow-right xd-fwd" aria-hidden="true"></i>
+                </a>
+              }
+            </div>
+          </nav>
+        </div>
+        <app-hx-wave-edge color="#eaf5fd" />
+      </section>
+
+      <section class="pg cr-spont">
+        <div class="hx-container">
+          <div class="pg-cta">
+            <div>
+              <h2 class="hx-display">{{ 'xd_cta_title' | translate }}</h2>
+              <p>{{ 'xd_cta_text' | translate }}</p>
+            </div>
+            <a routerLink="/contact" [queryParams]="{ type: 'client' }" class="hx-btn hx-btn--primary">{{ 'xd_cta_btn' | translate }}</a>
+          </div>
+        </div>
+      </section>
+    }
   `
 })
 export class ExpertiseDetailComponent {
-  readonly expertise = signal<Expertise | undefined>(undefined);
-  isHydraulic = false;
+  private readonly data = inject(MockDataService);
+  private readonly router = inject(Router);
+  private readonly slug = toSignal(inject(ActivatedRoute).paramMap.pipe(map(p => p.get('slug') ?? '')), { initialValue: '' });
 
-  pipeTypes: PipeType[] = [
-    {
-      name: 'Steel Pipe',
-      description:
-        'High-strength carbon steel pipes ideal for high-pressure water transmission mains. Available with internal cement mortar lining and external fusion-bonded epoxy coating for corrosion protection.',
-      applications: 'Long-distance water transmission, fire mains, high-pressure industrial lines',
-      icon: 'fa-solid fa-industry'
-    },
-    {
-      name: 'HDPE Pipe',
-      description:
-        'High-density polyethylene pipes offering excellent flexibility, chemical resistance, and leak-free fusion joints. Lightweight and durable for trenchless installation methods.',
-      applications: 'Potable water networks, sewage systems, irrigation networks, gas distribution',
-      icon: 'fa-solid fa-recycle'
-    },
-    {
-      name: 'PVC Pipe',
-      description:
-        'Unplasticized polyvinyl chloride pipes providing a cost-effective solution for gravity and low-pressure systems. Resistant to corrosion and biological growth with a long service life.',
-      applications: 'Stormwater drainage, sewer collection, low-pressure irrigation, electrical conduits',
-      icon: 'fa-solid fa-chart-line'
-    }
-  ];
-
-  methodology: MethodologyStep[] = [
-    {
-      step: 1,
-      title: 'Survey & Route Planning',
-      description:
-        'Comprehensive topographical survey and geotechnical investigation. Detailed route optimization considering terrain, existing utilities, and environmental constraints. Preparation of alignment sheets and crossing schedules.'
-    },
-    {
-      step: 2,
-      title: 'Trenching & Excavation',
-      description:
-        'Mechanical excavation using Caterpillar 336 excavators to required depth and width. Shoring and dewatering as needed per soil conditions. Bedding preparation with selected granular material to ensure uniform pipe support.'
-    },
-    {
-      step: 3,
-      title: 'Pipe Laying & Alignment',
-      description:
-        'Precision lowering of pipes using side-boom tractors or cranes. Alignment verification using laser-guided systems. Proper placement of jointing materials and gaskets before connection.'
-    },
-    {
-      step: 4,
-      title: 'Welding & Jointing',
-      description:
-        'Butt-fusion welding for HDPE using automated fusion machines with data logging. Shielded metal arc welding (SMAW) for steel pipes with pre-heat and post-weld heat treatment as per WPS. 100% visual and non-destructive testing.'
-    },
-    {
-      step: 5,
-      title: 'Pressure Testing & Inspection',
-      description:
-        'Hydrostatic pressure testing at 1.5x design pressure for a minimum of 2 hours. Leak detection using calibrated pressure gauges and data loggers. CCTV inspection for sewer lines to verify joint integrity.'
-    },
-    {
-      step: 6,
-      title: 'Backfilling & Restoration',
-      description:
-        'Layered backfill with approved material compacted to 95% Proctor density. Installation of warning tape and tracer wire. Final surface restoration including topsoiling, hydroseeding, and asphalt reinstatement.'
-    }
-  ];
-
-  constructor(
-    private route: ActivatedRoute,
-    private mockData: MockDataService
-  ) {
-    const slug = this.route.snapshot.paramMap.get('slug') || '';
-
-    if (slug === 'hydraulic') {
-      this.isHydraulic = true;
-    } else {
-      // Map slugs to expertise IDs
-      const slugToId: Record<string, number> = {
-        'pipeline': 2,
-        'civil': 3,
-        'general-construction': 4
-      };
-      const id = slugToId[slug];
-      if (id) {
-        this.expertise.set(this.mockData.getExpertiseById(id));
-      }
-    }
-  }
+  readonly x = computed(() => {
+    const e = this.data.getExpertise().find(v => v.slug === this.slug());
+    if (!e && this.slug()) queueMicrotask(() => this.router.navigateByUrl('/expertise', { replaceUrl: true }));
+    return e;
+  });
+  readonly t = computed(() => TRADES[this.slug()] ?? TRADES['hydraulic']);
+  range(n: number): number[] { return Array.from({ length: n }, (_, i) => i + 1); }
+  readonly steps = computed(() => Array.from({ length: this.t().steps }, (_, i) => i + 1));
+  readonly projects = computed(() =>
+    this.data.getProjects().filter(p => !p.isOffice && p.work && this.t().works.includes(p.work)));
+  readonly others = computed(() => this.data.getExpertise().filter(v => v.slug !== this.slug()));
 }

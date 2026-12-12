@@ -9,11 +9,11 @@
 export const COMPANY_INFO = {
   name: 'SIGAT',
   legalName: 'Société Internationale des Grands Travaux',
-  founded: 2010,
+  founded: 2018,
 
-  /** VERIFIED (company story + job postings: "Bardo, Tunis") */
-  address: '2000, Immeuble Amira, 20 Mars, Le Bardo, Tunisie',
-  mapsUrl: 'https://www.google.com/maps/search/?api=1&query=Immeuble+Amira+20+Mars+Le+Bardo+Tunisie',
+  /** VERIFIED (owner's content brief, 2026-12-12) */
+  address: '33 bis, rue Hammamet, Le Bardo, Tunisie',
+  mapsUrl: 'https://www.google.com/maps/search/?api=1&query=33+bis+rue+Hammamet+Le+Bardo+Tunisie',
 
   /** VERIFIED (provided by SIGAT, 2026-11-23). Move to contact@<domain> once the domain mail exists. */
   email: 'sigatsigat93@gmail.com',

@@ -4,6 +4,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { HydroTicker } from '../../../shared/hydro/hydro-ticker.service';
+import { COMPANY_INFO } from '../../../core/company/company-info';
 import { COMPANY_STATS } from '../../media-showcase/data/company-stats.data';
 import { WaterSceneEngine } from './water-scene-engine';
 
@@ -25,7 +26,7 @@ import { WaterSceneEngine } from './water-scene-engine';
       <div class="ws__band" aria-hidden="true"><canvas #cv class="ws__cv"></canvas></div>
       <h2 class="sr-only">SIGAT — {{ 'ha_title' | translate }}</h2>
       <ul class="sr-only">
-        @for (s of stats; track s.labelKey) { <li>{{ s.value }}{{ s.suffix }} {{ s.labelKey | translate }}</li> }
+        @for (s of stats; track s.labelKey) { <li>{{ fmt(s.value) }}{{ s.suffix }} {{ s.labelKey | translate }}</li> }
       </ul>
 
       <!-- the story, written on the water -->
@@ -55,6 +56,8 @@ export class HomeWaterSceneComponent implements AfterViewInit, OnDestroy {
    *  is off-screen its cycle is paused, so the pump just keeps running (downstream demand). */
   readonly pump = output<boolean>();
   readonly stats = COMPANY_STATS;
+  /** 3400 → "3 400" (narrow no-break space, reads well in every language). */
+  fmt(v: number): string { return v >= 1000 ? String(v).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f') : String(v); }
 
   private engine?: WaterSceneEngine;
   private off?: () => void;
@@ -88,10 +91,10 @@ export class HomeWaterSceneComponent implements AfterViewInit, OnDestroy {
     const sub = this.translate.stream(keys).subscribe((t: Record<string, string>) => {
       this.engine?.setFigures([
         ...this.stats.map(s => ({
-          value: `${s.value}${s.suffix.startsWith('km') ? ' ' : ''}${s.suffix}`,
+          value: `${this.fmt(s.value)}${s.suffix.startsWith('km') ? ' ' : ''}${s.suffix}`,
           label: t[s.labelKey] ?? s.labelKey
         })),
-        { value: '2010', label: t['ws_founded'] ?? 'ws_founded' }
+        { value: String(COMPANY_INFO.founded), label: t['ws_founded'] ?? 'ws_founded' }
       ]);
     });
     this.destroyRef.onDestroy(() => sub.unsubscribe());

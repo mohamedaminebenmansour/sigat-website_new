@@ -1,6 +1,5 @@
 import { Injectable } from '@angular/core';
 import { Project } from '../models/project.model';
-import { Equipment } from '../models/equipment.model';
 import { Expertise } from '../models/expertise.model';
 import type { ProjectMapEntry } from '../../shared/components/project-map/project-map.types';
 
@@ -8,209 +7,316 @@ import type { ProjectMapEntry } from '../../shared/components/project-map/projec
   providedIn: 'root'
 })
 export class MockDataService {
+  /**
+   * SIGAT's real projects (owner's content brief, Dec 2026). All six are rural
+   * drinking-water schemes (AEP) for the regional agricultural development
+   * boards (CRDA). Coordinates are approximate (delegation level).
+   * Ouled Khalfallah has no contractual time in the brief (durationDays 0 = hidden).
+   * Period of Guattar and Msalsel: inferred from site photo dates. TODO(SIGAT): confirm.
+   */
   private projects: Project[] = [
     {
       id: 1,
-      amount: 'gt10', // TODO(SIGAT): sample value
-      status: 'done', // TODO(SIGAT): sample value
-      title: 'Réseau d\'assainissement - Sousse',
-      work: 'sewer',
+      title: 'Ouled Khalfallah',
+      work: 'supply',
       category: 'hydraulic',
-      location: 'Sousse, Tunisie',
-      year: '2023',
-      description:
-        'Installation de 28 km de réseaux d\'assainissement pour la ville de Sousse, incluant des collecteurs principaux en PVC DN400 à DN800, 3 stations de relevage et la raccordement de 1 200 foyers.',
-      client: 'ONAS (Office National de l\'Assainissement)',
-      scope: 'Étude, fourniture, installation, essais et mise en service',
-      imageUrl: 'https://images.unsplash.com/photo-1541888946425-d81bb50b2e0b?w=800&q=80',
-      galleryUrls: [
-        'https://images.unsplash.com/photo-1541888946425-d81bb50b2e0b?w=800&q=80',
-        'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=800&q=80'
-      ],
+      status: 'ongoing',
+      location: 'Haffouz, Kairouan',
+      governorate: 'Kairouan',
+      year: '2026',
+      startDate: '2025',
+      endDate: '2026',
+      description: 'project_1_overview',
+      client: 'CRDA Kairouan',
+      fundingKey: 'fund_state_afdb',
+      jv: 'SIGAT / NGNET',
+      durationDays: 0,
+      scope: '',
+      imageUrl: 'assets/media/projects/aep-ouled-khalfallah/cover.webp',
+      galleryUrls: [],
       media: {
         cover: 'assets/media/projects/aep-ouled-khalfallah/cover.webp',
         gallery: [
+          'assets/media/projects/aep-ouled-khalfallah/1.webp',
+          'assets/media/projects/aep-ouled-khalfallah/2.webp',
+          'assets/media/projects/aep-ouled-khalfallah/3.webp',
+          'assets/media/projects/aep-ouled-khalfallah/4.webp',
+          'assets/media/projects/aep-ouled-khalfallah/5.webp',
           'assets/media/projects/aep-ouled-khalfallah/6.webp',
           'assets/media/projects/aep-ouled-khalfallah/7.webp',
           'assets/media/projects/aep-ouled-khalfallah/8.webp',
           'assets/media/projects/aep-ouled-khalfallah/9.webp',
-          'assets/media/projects/aep-ouled-khalfallah/3.webp'
+          'assets/media/projects/aep-ouled-khalfallah/10.webp',
+          'assets/media/projects/aep-ouled-khalfallah/11.webp'
         ]
       },
-      startDate: '2021',
-      endDate: '2023',
       content: {
         overviewKey: 'project_1_overview',
         challengeKey: 'project_1_challenge',
-        executionScopeKeys: [
-          'project_1_execution_1',
-          'project_1_execution_2',
-          'project_1_execution_3',
-          'project_1_execution_4',
-          'project_1_execution_5',
-          'project_1_execution_6'
-        ],
-        equipmentKeys: [
-          'project_1_equipment_1',
-          'project_1_equipment_2',
-          'project_1_equipment_3',
-          'project_1_equipment_4'
-        ]
+        executionScopeKeys: ['project_1_c1', 'project_1_c2', 'project_1_c3', 'project_1_c4']
       },
       metrics: [
-        { labelKey: 'project_1_metric_1_label', value: '28', unit: 'km' },
-        { labelKey: 'project_1_metric_2_label', value: '1 200' },
-        { labelKey: 'project_1_metric_3_label', value: '18' },
-        { labelKey: 'project_1_metric_4_label', value: '24', unit: 'mois' }
+        { labelKey: 'pm_reservoir', value: '500', unit: 'm³' },
+        { labelKey: 'pm_connections', value: '800' },
+        { labelKey: 'pm_diameters', value: '110–315', unit: 'mm' },
+        { labelKey: 'pm_period', value: '2025–2026' }
       ],
-      locationGeo: { name: 'Sousse, Tunisie', latitude: 35.8256, longitude: 10.6084 }
+      locationGeo: { name: 'Haffouz, Kairouan', city: 'Ouled Khalfallah', region: 'Kairouan', latitude: 35.598, longitude: 9.612 }
     },
     {
       id: 2,
-      amount: '5_10', // TODO(SIGAT): sample value
-      status: 'done', // TODO(SIGAT): sample value
-      title: 'Adduction d\'eau potable - Nabeul',
+      title: 'Zaghdoud',
       work: 'supply',
       category: 'hydraulic',
-      location: 'Nabeul, Tunisie',
-      year: '2022',
-      description:
-        'Réalisation d\'une conduite d\'adduction d\'eau potable en fonte ductile DN600 sur 15 km entre le barrage et la station de traitement de Nabeul. Travaux incluant les regards de purge et de vidange.',
-      client: 'SONEDE (Société Nationale d\'Exploitation et de Distribution des Eaux)',
-      scope: 'Conception, fourniture, pose et essais hydrauliques',
-      imageUrl: 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=800&q=80',
-      galleryUrls: [
-        'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=800&q=80'
+      status: 'ongoing',
+      location: 'Oueslatia, Kairouan',
+      governorate: 'Kairouan',
+      year: '2026',
+      startDate: '2025',
+      endDate: '2026',
+      description: 'project_2_overview',
+      client: 'CRDA Kairouan',
+      fundingKey: 'fund_afdb',
+      jv: 'SIGAT / EHB',
+      durationDays: 420,
+      scope: '',
+      imageUrl: 'assets/media/projects/aep-zaghdoud/cover.webp',
+      galleryUrls: [],
+      media: {
+        cover: 'assets/media/projects/aep-zaghdoud/cover.webp',
+        gallery: [
+          'assets/media/projects/aep-zaghdoud/1.webp',
+          'assets/media/projects/aep-zaghdoud/2.webp',
+          'assets/media/projects/aep-zaghdoud/3.webp',
+          'assets/media/projects/aep-zaghdoud/4.webp',
+          'assets/media/projects/aep-zaghdoud/5.webp',
+          'assets/media/projects/aep-zaghdoud/6.webp',
+          'assets/media/projects/aep-zaghdoud/7.webp',
+          'assets/media/projects/aep-zaghdoud/8.webp',
+          'assets/media/projects/aep-zaghdoud/9.webp',
+          'assets/media/projects/aep-zaghdoud/10.webp',
+          'assets/media/projects/aep-zaghdoud/11.webp'
+        ]
+      },
+      content: {
+        overviewKey: 'project_2_overview',
+        challengeKey: 'project_2_challenge',
+        executionScopeKeys: ['project_2_c1', 'project_2_c2', 'project_2_c3', 'project_2_c4', 'project_2_c5']
+      },
+      metrics: [
+        { labelKey: 'pm_pipes', value: '99', unit: 'km' },
+        { labelKey: 'pm_connections', value: '550' },
+        { labelKey: 'pm_storage', value: '150', unit: 'm³' },
+        { labelKey: 'pm_delay', value: '420', unitKey: 'pm_days' }
       ],
-      locationGeo: { name: 'Nabeul, Tunisie', latitude: 36.4512, longitude: 10.7354 }
+      locationGeo: { name: 'Oueslatia, Kairouan', city: 'Zaghdoud', region: 'Kairouan', latitude: 35.902, longitude: 9.64 }
     },
     {
       id: 3,
-      amount: 'gt10', // TODO(SIGAT): sample value
-      status: 'ongoing', // TODO(SIGAT): sample value
-      title: 'Station de dessalement - Djerba',
-      work: 'desal',
+      title: 'Hajeb El Ayoun',
+      work: 'supply',
       category: 'hydraulic',
-      location: 'Djerba, Tunisie',
-      year: '2024',
-      description:
-        'Construction d\'une station de dessalement par osmose inverse d\'une capacité de 50 000 m³/jour incluant la prise d\'eau de mer, le prétraitement, les membranes RO, le post-traitement et 10 km de conduite de refoulement.',
-      client: 'Ministère de l\'Agriculture et des Ressources Hydrauliques',
-      scope: 'Contrat EPC — ingénierie, approvisionnement, construction',
-      imageUrl: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=800&q=80',
-      galleryUrls: [
-        'https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=800&q=80'
+      status: 'ongoing',
+      location: 'Hajeb El Ayoun, Kairouan',
+      governorate: 'Kairouan',
+      year: '2026',
+      startDate: '2025',
+      endDate: '2026',
+      description: 'project_3_overview',
+      client: 'CRDA Kairouan',
+      fundingKey: 'fund_afdb',
+      jv: 'SIGAT / NGNET',
+      durationDays: 400,
+      scope: '',
+      imageUrl: 'assets/media/projects/aep-hajeb-el-ayoun/cover.webp',
+      galleryUrls: [],
+      media: {
+        cover: 'assets/media/projects/aep-hajeb-el-ayoun/cover.webp',
+        gallery: [
+          'assets/media/projects/aep-hajeb-el-ayoun/1.webp',
+          'assets/media/projects/aep-hajeb-el-ayoun/2.webp',
+          'assets/media/projects/aep-hajeb-el-ayoun/3.webp',
+          'assets/media/projects/aep-hajeb-el-ayoun/4.webp',
+          'assets/media/projects/aep-hajeb-el-ayoun/5.webp',
+          'assets/media/projects/aep-hajeb-el-ayoun/6.webp',
+          'assets/media/projects/aep-hajeb-el-ayoun/7.webp',
+          'assets/media/projects/aep-hajeb-el-ayoun/8.webp',
+          'assets/media/projects/aep-hajeb-el-ayoun/9.webp',
+          'assets/media/projects/aep-hajeb-el-ayoun/10.webp',
+          'assets/media/projects/aep-hajeb-el-ayoun/11.webp'
+        ]
+      },
+      content: {
+        overviewKey: 'project_3_overview',
+        challengeKey: 'project_3_challenge',
+        executionScopeKeys: ['project_3_c1', 'project_3_c2', 'project_3_c3', 'project_3_c4', 'project_3_c5']
+      },
+      metrics: [
+        { labelKey: 'pm_pipes', value: '105', unit: 'km' },
+        { labelKey: 'pm_connections', value: '1 050' },
+        { labelKey: 'pm_storage', value: '450', unit: 'm³' },
+        { labelKey: 'pm_delay', value: '400', unitKey: 'pm_days' }
       ],
-      locationGeo: { name: 'Djerba, Tunisie', latitude: 33.8629, longitude: 10.8484 }
+      locationGeo: { name: 'Hajeb El Ayoun, Kairouan', city: 'Hajeb El Ayoun', region: 'Kairouan', latitude: 35.393, longitude: 9.541 }
     },
     {
       id: 4,
-      amount: '1_5', // TODO(SIGAT): sample value
-      status: 'done', // TODO(SIGAT): sample value
-      title: 'Zone industrielle - Mégrine',
-      work: 'vrd',
-      category: 'construction',
-      location: 'Mégrine, Grand Tunis, Tunisie',
-      year: '2023',
-      description:
-        'Aménagement d\'une zone industrielle de 45 hectares incluant terrassement, réseaux VRD, assainissement pluvial, éclairage public et construction de 10 hangars pour PME industrielles.',
-      client: 'Agence Foncière Industrielle (AFI)',
-      scope: 'Plan d\'aménagement, conception VRD, construction',
-      imageUrl: 'https://images.unsplash.com/photo-1581092795360-fd1ca04f0952?w=800&q=80',
-      galleryUrls: [
-        'https://images.unsplash.com/photo-1581092795360-fd1ca04f0952?w=800&q=80'
+      title: 'Sidi Rebah – Ettabia',
+      work: 'supply',
+      category: 'hydraulic',
+      status: 'ongoing',
+      location: 'Sakiet Sidi Youssef, Le Kef',
+      governorate: 'Le Kef',
+      year: '2026',
+      startDate: '2025',
+      endDate: '2026',
+      description: 'project_4_overview',
+      client: 'CRDA Le Kef',
+      fundingKey: 'fund_afdb',
+      jv: 'SIGAT / NGNET',
+      durationDays: 300,
+      scope: '',
+      imageUrl: 'assets/media/projects/aep-sidi-rebah/cover.webp',
+      galleryUrls: [],
+      media: {
+        cover: 'assets/media/projects/aep-sidi-rebah/cover.webp',
+        gallery: [
+          'assets/media/projects/aep-sidi-rebah/1.webp',
+          'assets/media/projects/aep-sidi-rebah/2.webp',
+          'assets/media/projects/aep-sidi-rebah/3.webp',
+          'assets/media/projects/aep-sidi-rebah/4.webp',
+          'assets/media/projects/aep-sidi-rebah/5.webp',
+          'assets/media/projects/aep-sidi-rebah/6.webp',
+          'assets/media/projects/aep-sidi-rebah/7.webp',
+          'assets/media/projects/aep-sidi-rebah/8.webp',
+          'assets/media/projects/aep-sidi-rebah/9.webp'
+        ]
+      },
+      content: {
+        overviewKey: 'project_4_overview',
+        challengeKey: 'project_4_challenge',
+        executionScopeKeys: ['project_4_c1', 'project_4_c2', 'project_4_c3', 'project_4_c4', 'project_4_c5', 'project_4_c6']
+      },
+      metrics: [
+        { labelKey: 'pm_pipes', value: '112', unit: 'km' },
+        { labelKey: 'pm_connections', value: '560' },
+        { labelKey: 'pm_semi', value: '150', unit: 'm³' },
+        { labelKey: 'pm_delay', value: '300', unitKey: 'pm_days' }
       ],
-      locationGeo: { name: 'Mégrine, Grand Tunis, Tunisie', latitude: 36.7558, longitude: 10.3122 }
+      locationGeo: { name: 'Sakiet Sidi Youssef, Le Kef', city: 'Sidi Rebah – Ettabia', region: 'Le Kef', latitude: 36.196, longitude: 8.392 }
     },
     {
       id: 5,
-      title: 'Siège administratif - Tunis',
-      category: 'construction',
-      location: 'Tunis, Tunisie',
-      year: '2024',
-      description:
-        'Construction d\'un immeuble de bureaux R+6 avec 2 niveaux de sous-sol, structure en béton armé, façade en mur-rideau et systèmes de building intelligents. Surface totale : 8 500 m².',
-      client: 'Promotion Immobilière Maghrébine',
-      scope: 'Études d\'exécution, fondations, superstructure, second œuvre',
-      imageUrl: 'https://images.unsplash.com/photo-1486325212027-8081e485255e?w=800&q=80',
-      galleryUrls: [
-        'https://images.unsplash.com/photo-1486325212027-8081e485255e?w=800&q=80'
+      title: 'Msalsel',
+      work: 'supply',
+      category: 'hydraulic',
+      status: 'ongoing',
+      location: 'Haffouz, Kairouan',
+      governorate: 'Kairouan',
+      year: '2025',
+      startDate: '2023',
+      endDate: '2025',
+      description: 'project_5_overview',
+      client: 'CRDA Kairouan',
+      fundingKey: 'fund_ifad',
+      jv: 'SIGAT / NGNET',
+      durationDays: 360,
+      scope: '',
+      imageUrl: 'assets/media/projects/aep-msalsel/cover.webp',
+      galleryUrls: [],
+      media: {
+        cover: 'assets/media/projects/aep-msalsel/cover.webp',
+        gallery: [
+          'assets/media/projects/aep-msalsel/1.webp',
+          'assets/media/projects/aep-msalsel/2.webp',
+          'assets/media/projects/aep-msalsel/3.webp',
+          'assets/media/projects/aep-msalsel/4.webp',
+          'assets/media/projects/aep-msalsel/5.webp',
+          'assets/media/projects/aep-msalsel/6.webp',
+          'assets/media/projects/aep-msalsel/7.webp',
+          'assets/media/projects/aep-msalsel/8.webp',
+          'assets/media/projects/aep-msalsel/9.webp',
+          'assets/media/projects/aep-msalsel/10.webp',
+          'assets/media/projects/aep-msalsel/11.webp'
+        ]
+      },
+      content: {
+        overviewKey: 'project_5_overview',
+        challengeKey: 'project_5_challenge',
+        executionScopeKeys: ['project_5_c1', 'project_5_c2', 'project_5_c3', 'project_5_c4', 'project_5_c5', 'project_5_c6']
+      },
+      metrics: [
+        { labelKey: 'pm_pipes', value: '62', unit: 'km' },
+        { labelKey: 'pm_connections', value: '504' },
+        { labelKey: 'pm_new_storage', value: '250', unit: 'm³' },
+        { labelKey: 'pm_delay', value: '360', unitKey: 'pm_days' }
       ],
-      locationGeo: { name: 'Tunis, Tunisie', latitude: 36.8065, longitude: 10.1815 },
+      locationGeo: { name: 'Haffouz, Kairouan', city: 'Msalsel', region: 'Kairouan', latitude: 35.672, longitude: 9.735 }
+    },
+    {
+      id: 6,
+      title: 'Guattar',
+      work: 'supply',
+      category: 'hydraulic',
+      status: 'done',
+      location: 'Kairouan',
+      governorate: 'Kairouan',
+      year: '2025',
+      startDate: '2024',
+      endDate: '2025',
+      description: 'project_6_overview',
+      client: 'CRDA Kairouan',
+      fundingKey: 'fund_state',
+      jv: '',
+      durationDays: 180,
+      scope: '',
+      imageUrl: 'assets/media/projects/aep-guattar/cover.webp',
+      galleryUrls: [],
+      media: {
+        cover: 'assets/media/projects/aep-guattar/cover.webp',
+        gallery: [
+          'assets/media/projects/aep-guattar/1.webp',
+          'assets/media/projects/aep-guattar/2.webp',
+          'assets/media/projects/aep-guattar/3.webp',
+          'assets/media/projects/aep-guattar/4.webp',
+          'assets/media/projects/aep-guattar/5.webp',
+          'assets/media/projects/aep-guattar/6.webp',
+          'assets/media/projects/aep-guattar/7.webp'
+        ]
+      },
+      content: {
+        overviewKey: 'project_6_overview',
+        challengeKey: 'project_6_challenge',
+        executionScopeKeys: ['project_6_c1', 'project_6_c2', 'project_6_c3', 'project_6_c4']
+      },
+      metrics: [
+        { labelKey: 'pm_pipes', value: '104,5', unit: 'km' },
+        { labelKey: 'pm_reservoir', value: '250', unit: 'm³' },
+        { labelKey: 'pm_rehab', value: '100', unit: 'm³' },
+        { labelKey: 'pm_delay', value: '180', unitKey: 'pm_days' }
+      ],
+      locationGeo: { name: 'Kairouan', city: 'Guattar', region: 'Kairouan', latitude: 35.56, longitude: 9.93 }
+    },
+    {
+      id: 7,
+      title: 'SIGAT – Siège',
+      category: 'construction',
+      location: 'Le Bardo, Tunis',
+      year: '2018',
+      description: '',
+      client: '',
+      scope: '',
+      imageUrl: 'assets/media/team/site-office.webp',
+      galleryUrls: [],
+      locationGeo: { name: '33 bis, rue Hammamet, Le Bardo', city: 'Le Bardo', latitude: 36.8092, longitude: 10.1400 },
       isOffice: true
-    },
-    {
-      id: 6,
-      amount: '5_10', // TODO(SIGAT): sample value
-      status: 'done', // TODO(SIGAT): sample value
-      title: 'Pont-canal - Béja',
-      work: 'bridge',
-      category: 'construction',
-      location: 'Béja, Tunisie',
-      year: '2022',
-      description:
-        'Conception et réalisation d\'un pont-canal de 180 m pour le franchissement de l\'oued Béja par une conduite d\'irrigation DN800, avec culées en béton armé et appuis intermédiaires.',
-      client: 'Ministère de l\'Équipement et de l\'Habitat',
-      scope: 'Avant-projet, études d\'exécution, construction, essais de charge',
-      imageUrl: 'https://images.unsplash.com/photo-1504917595217-d4dc5ebe6122?w=800&q=80',
-      galleryUrls: [
-        'https://images.unsplash.com/photo-1504917595217-d4dc5ebe6122?w=800&q=80'
-      ],
-      locationGeo: { name: 'Béja, Tunisie', latitude: 36.7256, longitude: 9.1817 }
     }
   ];
 
-  private equipment: Equipment[] = [
-    {
-      id: 1,
-      name: 'Caterpillar 336 Excavator',
-      type: 'Excavator',
-      specs: '36-tonne, 2.0mÂ³ bucket, 320 HP',
-      quantity: 5,
-      imageUrl: 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=800&q=80'
-    },
-    {
-      id: 2,
-      name: 'Komatsu D375A Bulldozer',
-      type: 'Bulldozer',
-      specs: '75-tonne, semi-U blade, 525 HP',
-      quantity: 4,
-      imageUrl: 'https://images.unsplash.com/photo-1541888946425-d81bb50b2e0b?w=800&q=80'
-    },
-    {
-      id: 3,
-      name: 'Liebherr LTM 1050 Crane',
-      type: 'Crane',
-      specs: '50-tonne capacity, 50m boom length',
-      quantity: 2,
-      imageUrl: 'https://images.unsplash.com/photo-1504917595217-d4dc5ebe6122?w=800&q=80'
-    },
-    {
-      id: 4,
-      name: 'Caterpillar PL72 Pipe Layer',
-      type: 'Pipe Layer',
-      specs: '70-tonne, side boom, 48-inch pipe capacity',
-      quantity: 3,
-      imageUrl: 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=800&q=80'
-    },
-    {
-      id: 5,
-      name: 'Lincoln DC-1500 Welding Machine',
-      type: 'Welding Machine',
-      specs: '1500A DC output, dual-operator, diesel',
-      quantity: 8,
-      imageUrl: 'https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?w=800&q=80'
-    },
-    {
-      id: 6,
-      name: 'Sany HZS180 Concrete Plant',
-      type: 'Concrete Mixer',
-      specs: '180 mÂ³/hour capacity, twin-shaft mixer',
-      quantity: 6,
-      imageUrl: 'https://images.unsplash.com/photo-1581092795360-fd1ca04f0952?w=800&q=80'
-    }
-  ];
-
+  /**
+   * SIGAT's three fields (owner's content brief, Dec 2026). Legacy English
+   * `title/description/details` are kept for older consumers only.
+   */
   private expertiseList: Expertise[] = [
     {
       id: 1,
@@ -218,37 +324,23 @@ export class MockDataService {
       titleKey: 'exp_hydraulic_title',
       descriptionKey: 'exp_hydraulic_desc',
       detailKeys: ['exp_hydraulic_d1', 'exp_hydraulic_d2', 'exp_hydraulic_d3', 'exp_hydraulic_d4', 'exp_hydraulic_d5'],
-      image: 'assets/media/company-story-gallery/story-01',
-      title: 'Hydraulic Engineering',
-      description:
-        'Design and construction of dams, water treatment plants, and irrigation systems for sustainable water management.',
-      iconClass: 'fa-solid fa-database',
-      details: [
-        'Dam design and construction',
-        'Water treatment plants',
-        'Irrigation networks',
-        'Desalination facilities',
-        'Flood control systems'
-      ]
+      image: 'assets/media/projects/aep-zaghdoud/cover',
+      title: 'Hydraulics',
+      description: 'Water storage, transfer and distribution: drinking-water supply, hydraulic structures and desalination infrastructure.',
+      iconClass: 'fa-solid fa-faucet-drip',
+      details: ['Hydraulic structures', 'Drinking-water supply', 'Desalination infrastructure']
     },
     {
       id: 2,
-      slug: 'pipeline',
-      titleKey: 'exp_pipeline_title',
-      descriptionKey: 'exp_pipeline_desc',
-      detailKeys: ['exp_pipeline_d1', 'exp_pipeline_d2', 'exp_pipeline_d3', 'exp_pipeline_d4', 'exp_pipeline_d5'],
-      image: 'assets/media/gallery/20231222-pipeline',
-      title: 'Pipeline Solutions',
-      description:
-        'Cross-country pipeline installation for oil, gas, and water transmission with advanced welding and coating technologies.',
-      iconClass: 'fa-solid fa-grip-lines',
-      details: [
-        'Oil & gas pipelines',
-        'Water transmission mains',
-        'Pipeline welding (SMAW, GMAW, FCAW)',
-        'Cathodic protection',
-        'Hydrostatic testing'
-      ]
+      slug: 'irrigation',
+      titleKey: 'exp_irrigation_title',
+      descriptionKey: 'exp_irrigation_desc',
+      detailKeys: ['exp_irrigation_d1', 'exp_irrigation_d2', 'exp_irrigation_d3', 'exp_irrigation_d4', 'exp_irrigation_d5'],
+      image: 'assets/media/projects/aep-hajeb-el-ayoun/10',
+      title: 'Water & agricultural development',
+      description: 'Irrigation networks, irrigated perimeters and farm access tracks.',
+      iconClass: 'fa-solid fa-seedling',
+      details: ['Agricultural irrigation', 'Irrigated perimeters', 'Farm access tracks']
     },
     {
       id: 3,
@@ -256,37 +348,11 @@ export class MockDataService {
       titleKey: 'exp_civil_title',
       descriptionKey: 'exp_civil_desc',
       detailKeys: ['exp_civil_d1', 'exp_civil_d2', 'exp_civil_d3', 'exp_civil_d4', 'exp_civil_d5'],
-      image: 'assets/media/gallery/20230618-riprap',
-      title: 'Civil Engineering',
-      description:
-        'Industrial foundations, roads, bridges, and earthworks executed to the highest international standards.',
-      iconClass: 'fa-solid fa-bridge-water',
-      details: [
-        'Industrial foundations',
-        'Roads and highways',
-        'Bridges and viaducts',
-        'Earthworks and site preparation',
-        'Retaining structures'
-      ]
-    },
-    {
-      id: 4,
-      slug: 'general-construction',
-      titleKey: 'exp_general_construction_title',
-      descriptionKey: 'exp_general_construction_desc',
-      detailKeys: ['exp_general_construction_d1', 'exp_general_construction_d2', 'exp_general_construction_d3', 'exp_general_construction_d4', 'exp_general_construction_d5'],
-      image: 'assets/media/gallery/20240428-station',
-      title: 'General Construction',
-      description:
-        'Turnkey construction services from site preparation through final handover for commercial and industrial facilities.',
+      image: 'assets/media/projects/aep-ouled-khalfallah/3',
+      title: 'Civil engineering',
+      description: 'Technical buildings, reinforced-concrete structures and earthworks for hydraulic projects.',
       iconClass: 'fa-solid fa-helmet-safety',
-      details: [
-        'Commercial buildings',
-        'Industrial facilities',
-        'Warehouses and logistics centers',
-        'Renovation and rehabilitation',
-        'Project management'
-      ]
+      details: ['Technical buildings', 'Reinforced concrete', 'Earthworks']
     }
   ];
 
@@ -347,14 +413,6 @@ export class MockDataService {
 
   getProjectsByCategory(category: Project['category']): Project[] {
     return this.projects.filter(p => p.category === category);
-  }
-
-  getEquipment(): Equipment[] {
-    return [...this.equipment];
-  }
-
-  getEquipmentByType(type: string): Equipment[] {
-    return this.equipment.filter(e => e.type === type);
   }
 
   getExpertise(): Expertise[] {

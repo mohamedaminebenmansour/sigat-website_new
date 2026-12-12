@@ -34,7 +34,7 @@ const FIELDS: Record<ContactAudience, Field[]> = {
   client: [
     { id: 'orgType', kind: 'select', step: 2, required: true, options: ['public', 'municipality', 'private', 'engineering', 'individual'] },
     { id: 'company', kind: 'text', step: 2, placeholder: true },
-    { id: 'works', kind: 'chips', step: 3, required: true, wide: true, options: ['aep', 'sewer', 'station', 'reservoir', 'civil', 'vrd', 'other'] },
+    { id: 'works', kind: 'chips', step: 3, required: true, wide: true, options: ['aep', 'irrigation', 'reservoir', 'station', 'sewer', 'civil', 'vrd', 'other'] },
     { id: 'location', kind: 'text', step: 3, placeholder: true },
     { id: 'budget', kind: 'select', step: 3, options: ['b_lt1', 'b_1_5', 'b_5_10', 'b_gt10', 'b_unknown'] },
     { id: 'timeline', kind: 'select', step: 3, options: ['t_tender', 't_asap', 't_3m', 't_6m', 't_study'] },

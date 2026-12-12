@@ -22,8 +22,8 @@ import {
       <div #stage class="hx-hero__stage"
            (pointermove)="onMove($event)" (pointerdown)="onDown($event)" (pointerleave)="lastPtr = null">
         <video #vid class="hx-hero__video" muted loop playsinline preload="metadata"
-               poster="assets/media/hero/AEP-ouled-khalfallah-poster.webp" aria-hidden="true">
-          <source src="assets/media/hero/AEP-ouled-khalfallah-01.web.mp4" type="video/mp4" />
+               poster="assets/media/hero/sigat-film-poster.webp" aria-hidden="true">
+          <source src="assets/media/hero/sigat-film-720.mp4" type="video/mp4" />
         </video>
         <div class="hx-hero__shade" aria-hidden="true"></div>
 

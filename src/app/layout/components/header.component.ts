@@ -9,7 +9,7 @@ import { SearchHit, SearchKind, SiteSearchService, norm } from '../../core/searc
 
 /** Primary links shown in the bar; the rest live under "Plus" and in the mobile menu. */
 const PRIMARY = ['/home', '/about', '/expertise', '/projects', '/contact'];
-const MORE_ICON: Record<string, string> = { '/hse': 'fa-helmet-safety', '/partnerships': 'fa-handshake', '/careers': 'fa-user-plus', '/capabilities': 'fa-truck-monster', '/media': 'fa-photo-film' };
+const MORE_ICON: Record<string, string> = { '/hse': 'fa-helmet-safety', '/partnerships': 'fa-handshake', '/careers': 'fa-user-plus', '/media': 'fa-photo-film' };
 
 @Component({
   selector: 'app-header',
@@ -123,6 +123,7 @@ export class HeaderComponent {
     { code: 'fr' as const, short: 'FR', name: 'Français' },
     { code: 'en' as const, short: 'EN', name: 'English' },
     { code: 'ar' as const, short: 'عر', name: 'العربية' },
+    { code: 'zh' as const, short: '中文', name: '简体中文' },
   ];
   readonly query = signal('');
   readonly focused = signal(false);
@@ -158,7 +159,7 @@ export class HeaderComponent {
   langLabel(): string { return this.langNames.find(l => l.code === this.currentLang)?.short ?? 'FR'; }
   toggleMore(): void { const v = !this.moreOpen(); this.closePanels(); this.moreOpen.set(v); }
   toggleLang(): void { const v = !this.langOpen(); this.closePanels(); this.langOpen.set(v); }
-  setLang(code: 'fr' | 'en' | 'ar'): void { this.translateService.switchLanguage(code); this.currentLang = code; this.closePanels(); }
+  setLang(code: 'fr' | 'en' | 'ar' | 'zh'): void { this.translateService.switchLanguage(code); this.currentLang = code; this.closePanels(); }
   private closePanels(): void { this.moreOpen.set(false); this.langOpen.set(false); }
   onFocus(): void {
     this.closePanels();

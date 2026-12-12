@@ -1,13 +1,13 @@
 # SIGAT website — working guide
 
-Corporate site for **SIGAT – Société Internationale des Grands Travaux** (Le Bardo, Tunisia, since 2010):
+Corporate site for **SIGAT – Société Internationale des Grands Travaux** (33 bis, rue Hammamet, Le Bardo, Tunisia, since **2018**):
 hydraulic works — water-supply pipelines, reservoirs, pumping stations, sewerage, civil works.
 
 **Design idea:** the whole site is one hydraulic network. Water and glass pipes connect every
 section and every page. The animations must look physically right to a hydraulic engineer.
 
 ## Stack & commands
-- Angular 18 standalone components (no NgModules), Tailwind 3, ngx-translate (fr default, en, ar = RTL).
+- Angular 18 standalone components (no NgModules), Tailwind 3, ngx-translate (fr default, en, ar = RTL, zh = Simplified Chinese, Noto Sans SC).
 - `npx ng build` — must pass. Per-component style budget is 12 kB, so put large CSS in `src/styles/hydro.css`.
 - `npm start` runs the dev server.
 - `npm ci` installs from the committed `package-lock.json`; after adding a dependency, commit the updated lock file.
@@ -31,8 +31,8 @@ section and every page. The animations must look physically right to a hydraulic
 | Careers openings (sample until SIGAT sends real ones) | `src/app/features/careers/careers.data.ts` |
 | Social links (read company-info) | `src/app/core/social/social-links.ts` |
 | Company values (6, shared by Home + About) | `src/app/features/about/components/values.data.ts` |
-| Company figures (15+, 120+, 500 km+, 300+) | `src/app/features/media-showcase/data/company-stats.data.ts` |
-| Translations (always edit all 3) | `src/assets/i18n/{fr,en,ar}.json` |
+| Company figures (real sums of the 6 projects: 6 projects, 480 km+, 3 400+ connections, 15 reservoirs) | `src/app/features/media-showcase/data/company-stats.data.ts` |
+| Translations (always edit all 4) | `src/assets/i18n/{fr,en,ar,zh}.json` |
 | Design tokens + all `hx-*` / `ww-*` / `vp-*` CSS | `src/styles/hydro.css` |
 | **Water in a glass pipe (shared canvas engine)**: `PipeRun` (Beer–Lambert body, lens specular + caustic, 1/7-power turbulent profile tracers, Elder mixing, continuity via `u(s)`, bubbles with buoyancy slip, meniscus front with fountain flow + air entrainment above 0.55·√(gD)), `ValveColumn` (rigid-column valve, tanh start), `prepCanvas`. Used by the expertise hub + flow, projects network, contact form pipe. **Use it for any new pipe; never dashed "marching ants" strokes.** | `src/app/shared/hydro/pipe-flow.ts` |
 
@@ -45,7 +45,7 @@ Story: **where SIGAT's water comes from**, shown as a real installation.
    - **outlet (sortie) = the left tube** (`LEG_LINE`, no valve): it runs once the pump has stopped at HIGH and only while the surface is above its mouth (`mouthLevel`); each drop lowers the level toward the mouth; the water below it is dead storage (the ring never empties after the first fill). Drops form at its end (`LG.drip`);
    - **drain (vidange) = the middle tube** (`DRAIN_LINE`), raised into the reservoir, **closed**: filled through its only opening — once the surface covers the mouth, water spills over the rim (weir, q ∝ head^1.5), falls inside the dry tube as a thin stream (`drainIn`) onto the shut valve, the column rises from there with froth where the stream lands, and the trapped air leaves through the mouth as bubbles into the ring (pulsing "glug"); and its foot is real hardware (`drawDrainClosure`): flange adapter on the glass → flanged gate valve (blue epoxy ductile iron, red handwheel face-on, shut) → bolted blind flange;
    - the ring reservoir **starts empty**. The pump fills it (water climbs the J and pours from the gooseneck) up to the HIGH switch; the scene emits `(pump)` and Home feeds it to the pump's `[running]` input;
-   - once the ring is half full, 5 drops form at the left leg **one after another, not in lockstep** (random growth time, overlapping in flight), carrying 15+, 120+, 500 km+, 300+ and 2010 (founding year, key `ws_founded`). Each drains the ring by 1/5, becomes a low-riding buoy, and launches a **travelling wave packet** (c = 480 px/s). The waves lift the letters as they pass. The letters are **revealed by an air-lift, independent of the drops**: once the section top is in the upper half of the viewport, a bubble plume rises under each letter in turn (0.3 s apart) and the letter breaks the surface; the word is up in ~1.6 s;
+   - once the ring is half full, 5 drops form at the left leg **one after another, not in lockstep** (random growth time, overlapping in flight), carrying the company figures and the founding year (`COMPANY_INFO.founded` = 2018, key `ws_founded`). Each drains the ring by 1/5, becomes a low-riding buoy, and launches a **travelling wave packet** (c = 480 px/s). The waves lift the letters as they pass. The letters are **revealed by an air-lift, independent of the drops**: once the section top is in the upper half of the viewport, a bubble plume rises under each letter in turn (0.3 s apart) and the letter breaks the surface; the word is up in ~1.6 s;
    - buoys: the first drop's float travels farthest from the drip, so floats never cross; touching floats push apart;
    - HOLD 5 s, then the buoys sink one after another, and the pump refills;
    - touch and mouse: a tap drops heavy water from the top of the view (big splash, waves both ways); a drag leaves a wake and pushes the letters it crosses (spring + sloshing). Phones show figures only on the buoys (logo 0.38·W on phones). Figure drops are big and sized to their number (`dropFont` 21–32 px desktop / 15 phone; `dropR`: number big, unit below, ≤ 0.5 × gap to the water); buoys `buoyR` 26–42 px desktop / 21–26 phone, figure fitted inside; the sky's top 30 % is exactly #86d0f7 (the joint's colour); impact splash, rings and spray scale with drop size;
@@ -71,6 +71,14 @@ Story: **where SIGAT's water comes from**, shown as a real installation.
   3. Pipe joint, then `components/expertise-flow.component.ts`: zig-zag cards threaded on an S-bend pipe measured from the card positions (`PipeRun`, canvas = visible slice only). The front chases scroll at ≤ 420 px/s; each wet card draws `Q_CARD` off the line (velocity steps down per card). An icon tile fills when the water passes its card.
 - Hand-off hub → flow: no joint; `.xp-hub` fades #eef6fd → #fff and its blueprint grid (`::before`, masked) fades with it, so `.xp-flow` (white) starts on the hub's last colour.
 - Styles: `xp-* / xh-* / xf-*` in `hydro.css`. Checked at 390, 834, 1440 and 1920 px.
+
+### Expertise detail (`features/expertise/expertise-detail.component.ts`, `/expertise/:slug`)
+One trade, fully translated (`xd_*` + `exp_*`); per-trade content in `expertise-detail.data.ts` (`TRADES`: i18n key, method steps, scope icons, project `work` types, pipe materials for `pipeline` only). Unknown slug → `/expertise`. SEO title/description = `exp_<slug>_title/_desc`.
+1. `app-page-hero` (trade photo, middle crumb via `parent`/`parentLabel`). 2. Scope: `components/expertise-scope.component.ts` — straight vertical glass main (`PipeRun`) with a tee + gate valve per scope line; scroll front (62 %, ≤ 420 px/s), each open branch draws `Q_TAP` off the main; the main ends in a blind flange below the last tee. 3. Materials (pipeline): end-on pipe sections (DI blue epoxy + cement lining, black PE100 + blue stripe, steel). 4. Method (`pg-steps`) + projects of this trade + other trades, under a wave into navy. 5. CTA on #eaf5fd (main-layout regex). Styles: `expertise-detail.css` (ViewEncapsulation.None, lazy).
+
+### Media (`features/media/media.component.ts`, `/media`, in the "Plus" menu)
+SIGAT's own film + photos only (`core/media/media.service.ts`; captions `media_<id>_t/_d`). `aep-ouled-khalfallah/6` is excluded (another company's watermark). Hero → deep water: the Ouled Khalfallah film behind a bolted inspection window (`preload="none"`) → wave into foam: photo mosaic, each photo surfaces as its water drains (Torricelli ease-out), lightbox (← → Esc, focus trap) → CTA #eaf5fd. Styles: `media.component.css` (ViewEncapsulation.None, lazy).
+`/capabilities` was **dropped** (owner, Dec 2026: invented fleet) and redirects to `/expertise`.
 
 ### Projects (`features/projects/projects.component.ts`)
 "Where the water arrives". The site's pipe ends here.
@@ -111,6 +119,12 @@ SIGAT's work is ~70 % pipe installation, so the page shows **how a water main is
 ### About
 `features/about/about.component.ts`. Values = `components/values-impeller.component.{ts,html,scss}` (`vi-*`; readout card reuses the global `vp__panel`). Layers: back canvas (pool + drawn spiral current) → `public/assets/vortex.webp` → fixed shadow → `public/assets/impeller.webp` (SVG fallback on image error) → fixed glare → spray canvas → 5 value droplets (safety, quality, sustainability, responsibility, environment — no Engagement), free-floating on an orbit outside the tips, positioned only (never rotated) so labels stay upright. Both images were cut from the owner's two Gemini renders (impeller alone / impeller + water) by matting; the water is the difference outside the impeller, so it only reaches ~1.15 × tip radius (the source frame cropped it). **Rotation is counter-clockwise** (`DIR = -1`): the artwork's tips hook clockwise, so CCW makes them backward-curved. Periods follow a free vortex: impeller 9 s < vortex 15 s < droplets 28 s. Hover eases that droplet to `HOVER_DRIFT`, scale 1.08; followers queue (min angular gap) and re-space by a spring; the orbit radius is clamped so droplets never reach the tips. Tunables exported at the top of the `.ts` (`IMPELLER_SPEED`, `VORTEX_SPEED`, `DROPLET_ORBIT_SPEED`, `ORBIT_RADIUS_PERCENT`, …); `[blendWhite]` = multiply for white-background art. `values-pump` stays on Home only. Its discharge pipe leaves the section sideways. Section id is `values` (Home links to `/about#values`).
 
+### Real content (Dec 2026)
+- 6 real projects (all rural drinking-water supply, client CRDA) in `mock-data.service.ts`, photos in `assets/media/projects/aep-*/` (`cover`, `1..N`, with `-1280`/`-768`). Office = id 7. Fields `governorate`, `fundingKey`, `jv`, `durationDays`.
+- Expertise = **3 domains**: hydraulic, irrigation, civil (`expertise-detail.data.ts`, specs section `xd-specs`). Old slugs pipeline / general-construction redirect.
+- Tone: professional, precise, energetic; the team is young but the copy never says so (owner's request).
+- Home film = `assets/media/hero/sigat-film-720.mp4` (owner's video). About = page-hero + team section (real team photos) + presence from real projects.
+
 ## Rules for every change
 - **Physics must be credible.** Gravity ~1650 px/s². Use real relations (Torricelli, continuity, test pressure = 1.5 × PS, Fresnel-weak reflections). Never animate water in a way that breaks them.
 - **Pipes are used sparingly (owner's request):** the glass pipe appears only under each page's first section (hero) and in the footer (the header has none, owner's request) — plus the owner-requested Home joint values → projects. Never add other pipe joints between sections. Use clean edges or soft gradients.
@@ -126,4 +140,3 @@ SIGAT's work is ~70 % pipe installation, so the page shows **how a water main is
 - Domain: **https://www.sigatbusiness.com** is the one address (`SITE_ORIGIN` in `seo.service.ts`; `public/.htaccess` 301s http and the bare domain there; AutoSSL cert `*.sigatbusiness.com`). `public/sitemap.xml` is hand-written: add new pages/projects to it. Company JSON-LD is in `src/index.html`; add `telephone` once the real phone is known.
 - E-mail is `sigatsigat93@gmail.com` (verified). WhatsApp links to /contact until the phone is set. Social channels are Facebook (real page), LinkedIn, WhatsApp, e-mail and location only; there is no Instagram, TikTok or YouTube.
 - Projects 2–6 still use Unsplash stock photos (`imageUrl`). Replace them with real SIGAT field photos (`media.cover`).
-- Next pages to bring into the system: Expertise, Projects (pipe joints, water hero, hand-off colours).

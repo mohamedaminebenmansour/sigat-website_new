@@ -11,6 +11,7 @@ import {
   signal,
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { COMPANY_INFO } from '../../../core/company/company-info';
 import { HydroTicker } from '../../../shared/hydro/hydro-ticker.service';
 import {
   GRAVITY,
@@ -124,7 +125,7 @@ function computeLayout(W: number, H: number, mob: boolean): Layout {
         <dl class="hx-tap__facts">
           <div><dt>{{ count() }}</dt><dd>{{ 'pj_fact_projects' | translate }}</dd></div>
           <div><dt>{{ regions() }}</dt><dd>{{ 'pj_fact_regions' | translate }}</dd></div>
-          <div><dt>2010</dt><dd>{{ 'pj_fact_since' | translate }}</dd></div>
+          <div><dt>{{ founded }}</dt><dd>{{ 'pj_fact_since' | translate }}</dd></div>
         </dl>
         <button type="button" class="hx-btn hx-btn--primary" (click)="onTapClick($event)"
                 (mouseenter)="wantOpen(true)" (mouseleave)="wantOpen(false)" (focus)="wantOpen(true)" (blur)="wantOpen(false)">
@@ -138,6 +139,7 @@ function computeLayout(W: number, H: number, mob: boolean): Layout {
 export class ProjectsTapHeroComponent implements AfterViewInit, OnDestroy {
   readonly count = input(0);
   readonly regions = input(0);
+  readonly founded = COMPANY_INFO.founded;
   private readonly ticker = inject(HydroTicker);
   private readonly zone = inject(NgZone);
   @ViewChild('sec', { static: true }) sec!: ElementRef<HTMLElement>;
