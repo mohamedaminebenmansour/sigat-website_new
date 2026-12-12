@@ -932,5 +932,9 @@
   "media_survey_t": "Implantation",
   "media_survey_d": "Levé topographique sur la plateforme d'un ouvrage, Hajeb El Ayoun.",
   "media_crew_t": "Sur le tracé",
-  "media_crew_d": "L'équipe de pose et la conduite PEHD, Msalsel."
+  "media_crew_d": "L'équipe de pose et la conduite PEHD, Msalsel.",
+  "exp_hydraulic_short": "Hydraulique",
+  "exp_irrigation_short": "Hydro-agricole",
+  "exp_civil_short": "Génie civil",
+  "xf_photo": "Chantier"
 }

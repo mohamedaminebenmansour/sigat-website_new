@@ -48,6 +48,13 @@ const Q_CARD = 42;   // px/s of line velocity drawn off by each wet card
                 {{ 'xp_more' | translate }} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
               </a>
             </div>
+            @if (e.image) {
+              <figure class="xf__photo">
+                <img [src]="e.image + '-768.webp'" [srcset]="e.image + '-768.webp 768w, ' + e.image + '-1280.webp 1280w'"
+                     sizes="(min-width: 900px) 300px, 90vw" [alt]="e.titleKey! | translate" loading="lazy" decoding="async" />
+                <figcaption><span>{{ (i + 1).toString().padStart(2, '0') }}</span> {{ 'xf_photo' | translate }}</figcaption>
+              </figure>
+            }
           </li>
         }
       </ol>

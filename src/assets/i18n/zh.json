@@ -932,5 +932,9 @@
   "media_survey_t": "放样",
   "media_survey_d": "在构筑物平台上进行地形测量，哈杰卜·埃尔·阿尤恩。",
   "media_crew_t": "在管线上",
-  "media_crew_d": "铺管班组与 HDPE 干管，姆萨尔塞勒。"
+  "media_crew_d": "铺管班组与 HDPE 干管，姆萨尔塞勒。",
+  "exp_hydraulic_short": "水利工程",
+  "exp_irrigation_short": "农田水利",
+  "exp_civil_short": "土木工程",
+  "xf_photo": "施工现场"
 }
