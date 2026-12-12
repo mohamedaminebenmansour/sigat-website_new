@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+# prerendered copies are served at the normal addresses; never list them under this folder
+Disallow: /prerendered/
 
 Sitemap: https://www.sigatbusiness.com/sitemap.xml

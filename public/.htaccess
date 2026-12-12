@@ -11,6 +11,18 @@ RewriteRule ^ https://www.sigatbusiness.com%{REQUEST_URI} [L,R=301]
 RewriteCond %{HTTP_HOST} !^www\. [NC]
 RewriteRule ^ https://www.sigatbusiness.com%{REQUEST_URI} [L,R=301]
 
+# --- Prerendered pages (scripts/prerender.mjs): Google and link previews get each page's real
+# --- text, title and description. /about -> prerendered/about.html, /about?lang=en ->
+# --- prerendered/about.en.html, the home page (/ and /home) -> prerendered/home.html.
+# --- (They live in their own folder so /projects never meets a real "projects" folder.)
+# --- Angular takes over in the browser exactly as before.
+RewriteCond %{QUERY_STRING} (^|&)lang=(en|ar|zh)(&|$)
+RewriteRule ^ - [E=PR_LANG:.%2]
+RewriteCond %{DOCUMENT_ROOT}/prerendered/home%{ENV:PR_LANG}.html -f
+RewriteRule ^(home)?$ prerendered/home%{ENV:PR_LANG}.html [L]
+RewriteCond %{DOCUMENT_ROOT}/prerendered/$1%{ENV:PR_LANG}.html -f
+RewriteRule ^(.+)$ prerendered/$1%{ENV:PR_LANG}.html [L]
+
 # Real files and folders are served as they are
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d
