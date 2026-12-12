@@ -84,7 +84,7 @@ import { HydroTicker } from '../../shared/hydro/hydro-ticker.service';
             <p>{{ 'legal_cookies' | translate }}</p>
           </section>
 
-          <p class="lg__upd">{{ 'legal_updated' | translate }} 23/11/2026 · <a routerLink="/contact">{{ 'nav_contact' | translate }}</a></p>
+          <p class="lg__upd">{{ 'legal_updated' | translate }} 12/12/2026 · <a routerLink="/contact">{{ 'nav_contact' | translate }}</a></p>
         </article>
       </div>
     </section>
@@ -112,12 +112,12 @@ export class LegalComponent implements AfterViewInit, OnDestroy {
   /** nameplate rows (empty value = "being updated") */
   plate() {
     const L = this.info.legal;
-    return [
+    return ([
       { k: 'legal_name', v: `${this.info.legalName} (${this.info.name})` },
       { k: 'legal_form', v: L.form }, { k: 'legal_seat', v: this.info.address },
       { k: 'legal_rne', v: L.rne }, { k: 'legal_tax', v: L.taxId }, { k: 'legal_capital', v: L.capital },
       { k: 'legal_director', v: L.director }, { k: 'legal_contact', v: this.info.email, mail: true }, { k: 'legal_host', v: L.host },
-    ];
+    ] as { k: string; v: string; mail?: boolean }[]).filter(r => !!r.v);   // unknown ids are left out, never shown as "pending"
   }
 
   ngAfterViewInit(): void {

@@ -88,7 +88,7 @@ export const COMPANY_PROFILE_PDF: string | null = null;
  * true while references, openings and figures are illustrative. Shows a discreet
  * "sample data" note on those blocks. Set to false once SIGAT's real data is in.
  */
-export const SAMPLE_DATA = true;
+export const SAMPLE_DATA = false;
 
 const isPlaceholder = (v: string) => !v || /x{2}/i.test(v);
 

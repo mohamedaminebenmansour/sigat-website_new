@@ -12,6 +12,8 @@ import { WavePipeComponent } from '../hydraulics/wave-pipe.component';
 @Component({
   selector: 'app-page-hero',
   standalone: true,
+  // `title` is an input holding an i18n key: keep it off the host element (it would show as a raw-key tooltip)
+  host: { '[attr.title]': 'null' },
   imports: [RouterLink, TranslatePipe, WavePipeComponent],
   template: `
     <section class="xp-hero ph-hero" [class.ph-hero--short]="short()">
