@@ -33,6 +33,9 @@ jobs:
       - name: Build
         run: npx ng build
 
+      - name: Prerender every page for Google (headless Chrome)
+        run: node scripts/prerender.mjs
+
       - name: Make sure .htaccess is in the upload
         run: cp public/.htaccess dist/sigat-website/browser/.htaccess
 

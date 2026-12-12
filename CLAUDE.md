@@ -26,7 +26,8 @@ section and every page. The animations must look physically right to a hydraulic
 | Mobile menu (`mm-*`: panel fills with water, numbered pages, orange drop = current page, partner CTA, quick actions, FR/EN/عر switch; scroll lock, Esc, focus) | `src/app/layout/components/mobile-menu.component.ts` |
 | Footer (water background, wavy pipe; `above` = colour of the page's last section) | `src/app/layout/components/footer.component.ts` |
 | **Company contact data (single source)**: email, phone (hidden while "XX"), legal ids, ISO status, `CONTACT_ROUTES` (mailbox per visitor type), `FORM_ENDPOINT`, `COMPANY_PROFILE_PDF`, `SAMPLE_DATA` | `src/app/core/company/company-info.ts` |
-| Per-page title / description / OG (keys `seo_<page>_t/_d`) | `src/app/core/seo/seo.service.ts` |
+| Per-page title / description / OG (keys `seo_<page>_t/_d`), canonical + hreflang (`pageUrl`: home = `/`, languages = `?lang=en/ar/zh`, French has none) | `src/app/core/seo/seo.service.ts` |
+| **Prerender for Google** (after `ng build`, run in the cPanel deploy): headless Chrome saves every sitemap page × 4 languages to `dist/.../prerendered/` (head tags + a hidden text copy in `<app-root>`, `.js .pr-snap{display:none}`); `public/.htaccess` serves them at the normal addresses. Pages = `public/sitemap.xml` (add new pages there). GitHub Pages copy is `noindex`. Font inlining is off (`optimization.fonts: false`: Noto Sans SC added 335 kB to every HTML). `npm run build:seo` | `scripts/prerender.mjs` |
 | Inner-page hero (photo + glass pipe, the page's only joint) | `src/app/shared/components/page-hero.component.ts` |
 | Careers openings (sample until SIGAT sends real ones) | `src/app/features/careers/careers.data.ts` |
 | Social links (read company-info) | `src/app/core/social/social-links.ts` |

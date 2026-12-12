@@ -10,6 +10,20 @@ import type { Project } from '../models/project.model';
 /** The one public address (https + www); http and the bare domain 301 here (public/.htaccess). */
 export const SITE_ORIGIN = 'https://www.sigatbusiness.com';
 
+/** Site languages and their hreflang codes. French is the default (no ?lang in its address). */
+export const SEO_LANGS = [
+  { code: 'fr', hreflang: 'fr' },
+  { code: 'en', hreflang: 'en' },
+  { code: 'ar', hreflang: 'ar' },
+  { code: 'zh', hreflang: 'zh-Hans' },
+] as const;
+
+/** Public address of a page in a language: /home is served at the root, ?lang= for en/ar/zh. */
+export function pageUrl(path: string, lang: string): string {
+  const p = path === '/' || path === '/home' ? '/' : path;
+  return SITE_ORIGIN + p + (lang && lang !== 'fr' ? `?lang=${lang}` : '');
+}
+
 const PAGES = ['home', 'about', 'expertise', 'projects', 'hse', 'partnerships', 'careers', 'legal', 'contact', 'media'];
 
 /**
@@ -40,8 +54,12 @@ export class SeoService {
     const seg = this.router.url.split(/[?#]/)[0].split('/')[1] || 'home';
     const page = PAGES.includes(seg) ? seg : 'home';
     const path = this.router.url.split(/[?#]/)[0];
-    const url = SITE_ORIGIN + (path === '/' ? '/home' : path);
-    this.setCanonical(url);
+    const lang = this.i18n.getCurrentLang() ?? 'fr';
+    // the home page lives at the domain root; each language has its own address (?lang=en, French has none)
+    const url = pageUrl(path, lang);
+    this.setLink('canonical', url);
+    for (const l of SEO_LANGS) this.setLink('alternate', pageUrl(path, l.code), l.hreflang);
+    this.setLink('alternate', pageUrl(path, 'fr'), 'x-default');
     this.meta.updateTag({ property: 'og:url', content: url });
     // one trade (/expertise/:slug): its own title + description (exp_<slug>_title / _desc)
     const trade = page === 'expertise' ? path.split('/')[2]?.replace(/-/g, '_') : '';
@@ -55,24 +73,29 @@ export class SeoService {
     const [tk, dk] = trade ? [`exp_${trade}_title`, `exp_${trade}_desc`]
       : project ? [`pj_work_${project.work ?? 'supply'}`, project.content?.overviewKey ?? 'seo_projects_d']
       : [`seo_${page}_t`, `seo_${page}_d`];
-    this.i18n.get([tk, dk]).subscribe(tr => {
-      const t = project ? `${project.title} – ${tr[tk]}` : tr[tk], d = tr[dk];
+    this.i18n.get([tk, dk, 'seo_trade_suffix']).subscribe(tr => {
+      const where = project?.governorate ? `${project.title}, ${project.governorate}` : project?.title;
+      const t = project ? `${where} – ${tr[tk]}` : trade ? `${tr[tk]} – ${tr['seo_trade_suffix']}` : tr[tk], d = tr[dk];
       const full = page === 'home' ? t : `${t} | SIGAT`;
       this.title.setTitle(full);
       this.meta.updateTag({ name: 'description', content: d });
       this.meta.updateTag({ property: 'og:title', content: full });
       this.meta.updateTag({ property: 'og:description', content: d });
-      const lang = this.i18n.getCurrentLang() ?? 'fr';
       this.meta.updateTag({ property: 'og:locale', content: lang === 'ar' ? 'ar_TN' : lang === 'en' ? 'en_US' : lang === 'zh' ? 'zh_CN' : 'fr_TN' });
     });
   }
 
-  /** <link rel="canonical">: tells Google which address is the real one for this page. */
-  private setCanonical(url: string): void {
-    let link = this.doc.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  /**
+   * <link rel="canonical"> tells Google which address is the real one for this page;
+   * <link rel="alternate" hreflang> lists the same page in the other languages.
+   */
+  private setLink(rel: 'canonical' | 'alternate', url: string, hreflang?: string): void {
+    const sel = hreflang ? `link[rel="alternate"][hreflang="${hreflang}"]` : `link[rel="${rel}"]`;
+    let link = this.doc.head.querySelector<HTMLLinkElement>(sel);
     if (!link) {
       link = this.doc.createElement('link');
-      link.rel = 'canonical';
+      link.rel = rel;
+      if (hreflang) link.hreflang = hreflang;
       this.doc.head.appendChild(link);
     }
     link.href = url;
