@@ -277,7 +277,7 @@
   "xp_hero_sub": "From drinking-water supply to irrigation and sanitation, SIGAT brings its know-how to building and rehabilitating hydraulic structures.",
   "xp_hub_kicker": "The heart of the network",
   "xp_hub_title": "Our fields of expertise",
-  "xp_hub_hint": "Tap a node of the network: its valve opens and water flows in.",
+  "xp_hub_hint": "Tap a reservoir: the network's water is transferred to it.",
   "xp_flow_kicker": "In detail",
   "xp_flow_title": "Three trades, one standard",
   "xp_more": "Explore this field",
@@ -936,5 +936,8 @@
   "exp_hydraulic_short": "Hydraulics",
   "exp_irrigation_short": "Irrigation",
   "exp_civil_short": "Civil works",
-  "xf_photo": "On site"
+  "xf_photo": "On site",
+  "exp_hydraulic_plate": "Water supply · Structures · Desalination",
+  "exp_irrigation_plate": "Irrigation · Schemes · Farm tracks",
+  "exp_civil_plate": "Reinforced concrete · Earthworks"
 }

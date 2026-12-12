@@ -277,7 +277,7 @@
   "xp_hero_sub": "从饮用水供水到灌溉和排水，SIGAT 运用专业能力建设和修复水利工程。",
   "xp_hub_kicker": "管网核心",
   "xp_hub_title": "我们的专业领域",
-  "xp_hub_hint": "点击管网节点：阀门打开，水流进入。",
+  "xp_hub_hint": "点击一个水库：管网中的水将输送到该水库。",
   "xp_flow_kicker": "详细介绍",
   "xp_flow_title": "三个专业，同一标准",
   "xp_more": "了解该领域",
@@ -936,5 +936,8 @@
   "exp_hydraulic_short": "水利工程",
   "exp_irrigation_short": "农田水利",
   "exp_civil_short": "土木工程",
-  "xf_photo": "施工现场"
+  "xf_photo": "施工现场",
+  "exp_hydraulic_plate": "供水 · 构筑物 · 海水淡化",
+  "exp_irrigation_plate": "灌溉 · 灌区 · 农用道路",
+  "exp_civil_plate": "钢筋混凝土 · 土方工程"
 }

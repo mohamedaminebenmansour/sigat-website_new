@@ -277,7 +277,7 @@
   "xp_hero_sub": "De l'alimentation en eau potable à l'irrigation et à l'assainissement, SIGAT mobilise son savoir-faire pour réaliser et réhabiliter des ouvrages hydrauliques.",
   "xp_hub_kicker": "Le cœur du réseau",
   "xp_hub_title": "Nos domaines d'expertise",
-  "xp_hub_hint": "Touchez un nœud du réseau : sa vanne s'ouvre et l'eau y coule.",
+  "xp_hub_hint": "Touchez un réservoir : l'eau du réseau y est transférée.",
   "xp_flow_kicker": "En détail",
   "xp_flow_title": "Trois métiers, une même exigence",
   "xp_more": "Découvrir ce domaine",
@@ -936,5 +936,8 @@
   "exp_hydraulic_short": "Hydraulique",
   "exp_irrigation_short": "Hydro-agricole",
   "exp_civil_short": "Génie civil",
-  "xf_photo": "Chantier"
+  "xf_photo": "Chantier",
+  "exp_hydraulic_plate": "AEP · Ouvrages · Dessalement",
+  "exp_irrigation_plate": "Irrigation · Périmètres · Pistes",
+  "exp_civil_plate": "Béton armé · Terrassement"
 }
