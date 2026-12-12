@@ -1,6 +1,5 @@
 import { Injectable } from '@angular/core';
 import { Project } from '../models/project.model';
-import { Equipment } from '../models/equipment.model';
 import { Expertise } from '../models/expertise.model';
 import type { ProjectMapEntry } from '../../shared/components/project-map/project-map.types';
 
@@ -160,57 +159,6 @@ export class MockDataService {
     }
   ];
 
-  private equipment: Equipment[] = [
-    {
-      id: 1,
-      name: 'Caterpillar 336 Excavator',
-      type: 'Excavator',
-      specs: '36-tonne, 2.0mÂ³ bucket, 320 HP',
-      quantity: 5,
-      imageUrl: 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=800&q=80'
-    },
-    {
-      id: 2,
-      name: 'Komatsu D375A Bulldozer',
-      type: 'Bulldozer',
-      specs: '75-tonne, semi-U blade, 525 HP',
-      quantity: 4,
-      imageUrl: 'https://images.unsplash.com/photo-1541888946425-d81bb50b2e0b?w=800&q=80'
-    },
-    {
-      id: 3,
-      name: 'Liebherr LTM 1050 Crane',
-      type: 'Crane',
-      specs: '50-tonne capacity, 50m boom length',
-      quantity: 2,
-      imageUrl: 'https://images.unsplash.com/photo-1504917595217-d4dc5ebe6122?w=800&q=80'
-    },
-    {
-      id: 4,
-      name: 'Caterpillar PL72 Pipe Layer',
-      type: 'Pipe Layer',
-      specs: '70-tonne, side boom, 48-inch pipe capacity',
-      quantity: 3,
-      imageUrl: 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=800&q=80'
-    },
-    {
-      id: 5,
-      name: 'Lincoln DC-1500 Welding Machine',
-      type: 'Welding Machine',
-      specs: '1500A DC output, dual-operator, diesel',
-      quantity: 8,
-      imageUrl: 'https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?w=800&q=80'
-    },
-    {
-      id: 6,
-      name: 'Sany HZS180 Concrete Plant',
-      type: 'Concrete Mixer',
-      specs: '180 mÂ³/hour capacity, twin-shaft mixer',
-      quantity: 6,
-      imageUrl: 'https://images.unsplash.com/photo-1581092795360-fd1ca04f0952?w=800&q=80'
-    }
-  ];
-
   private expertiseList: Expertise[] = [
     {
       id: 1,
@@ -347,14 +295,6 @@ export class MockDataService {
 
   getProjectsByCategory(category: Project['category']): Project[] {
     return this.projects.filter(p => p.category === category);
-  }
-
-  getEquipment(): Equipment[] {
-    return [...this.equipment];
-  }
-
-  getEquipmentByType(type: string): Equipment[] {
-    return this.equipment.filter(e => e.type === type);
   }
 
   getExpertise(): Expertise[] {

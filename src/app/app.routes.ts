@@ -48,8 +48,10 @@ export const routes: Routes = [
         ]
       },
       {
+        // the old equipment page was dropped (owner, Dec 2026): its machine list was invented
         path: 'capabilities',
-        loadComponent: () => import('./features/capabilities/capabilities.component').then(m => m.CapabilitiesComponent)
+        redirectTo: '/expertise',
+        pathMatch: 'full'
       },
       {
         path: 'hse',

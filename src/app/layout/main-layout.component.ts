@@ -19,7 +19,8 @@ const LAST_SECTION_COLOR: Record<string, string> = {
   '/careers': '#eaf5fd', // careers ends on light water
   '/partnerships': '#eaf5fd', // partnerships too
   '/hse': '#eaf5fd', // HSE ends on light water
-  '/legal': '#eaf5fd' // legal too
+  '/legal': '#eaf5fd', // legal too
+  '/media': '#eaf5fd' // media ends on light water
 };
 
 @Component({
@@ -49,7 +50,8 @@ export class MainLayoutComponent {
     const update = () => {
       const path = router.url.split(/[?#]/)[0];
       // project detail pages end on the dark call-to-action band
-      const color = LAST_SECTION_COLOR[path] ?? (/^\/projects\/\d+$/.test(path) ? '#04294f' : '#ffffff');
+      const color = LAST_SECTION_COLOR[path]
+        ?? (/^\/projects\/\d+$/.test(path) ? '#04294f' : /^\/expertise\/[^/]+$/.test(path) ? '#eaf5fd' : '#ffffff');
       this.footerAbove.set(color);
     };
     update();
