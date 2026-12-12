@@ -69,8 +69,9 @@ const SPOKE_V = 240;    // steady spoke velocity (px/s ≈ 1.4 m/s; the ring the
                   [style.left.%]="n.x / 6" [style.top.%]="n.y / 6" (click)="select(i)"
                   [attr.aria-pressed]="active() === i" [attr.aria-label]="n.titleKey | translate">
             <span class="xh__node-ring" aria-hidden="true"></span>
+            @if (n.image) { <span class="xh__node-img" aria-hidden="true" [style.background-image]="'url(' + n.image + '-768.webp)'"></span> }
             <i [class]="n.iconClass" aria-hidden="true"></i>
-            <span class="xh__node-label">{{ n.titleKey | translate }}</span>
+            <span class="xh__node-label">{{ ('exp_' + n.slug + '_short') | translate }}</span>
           </button>
         }
       </div>

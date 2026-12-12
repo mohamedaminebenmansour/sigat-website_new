@@ -932,5 +932,9 @@
   "media_survey_t": "التركيز",
   "media_survey_d": "رفع طوبوغرافي على منصّة منشأة، حاجب العيون.",
   "media_crew_t": "على المسار",
-  "media_crew_d": "فريق التركيز وقناة PEHD، المسلسل."
+  "media_crew_d": "فريق التركيز وقناة PEHD، المسلسل.",
+  "exp_hydraulic_short": "الهيدروليك",
+  "exp_irrigation_short": "التهيئة الفلاحية",
+  "exp_civil_short": "الهندسة المدنية",
+  "xf_photo": "في الميدان"
 }

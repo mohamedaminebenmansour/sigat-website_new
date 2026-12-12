@@ -932,5 +932,9 @@
   "media_survey_t": "Setting-out",
   "media_survey_d": "Topographic survey on a structure's platform, Hajeb El Ayoun.",
   "media_crew_t": "On the route",
-  "media_crew_d": "The pipe-laying crew and the HDPE main, Msalsel."
+  "media_crew_d": "The pipe-laying crew and the HDPE main, Msalsel.",
+  "exp_hydraulic_short": "Hydraulics",
+  "exp_irrigation_short": "Irrigation",
+  "exp_civil_short": "Civil works",
+  "xf_photo": "On site"
 }

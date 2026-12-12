@@ -121,7 +121,7 @@ SIGAT's work is ~70 % pipe installation, so the page shows **how a water main is
 
 ### Real content (Dec 2026)
 - 6 real projects (all rural drinking-water supply, client CRDA) in `mock-data.service.ts`, photos in `assets/media/projects/aep-*/` (`cover`, `1..N`, with `-1280`/`-768`). Office = id 7. Fields `governorate`, `fundingKey`, `jv`, `durationDays`.
-- Expertise = **3 domains**: hydraulic, irrigation, civil (`expertise-detail.data.ts`, specs section `xd-specs`). Old slugs pipeline / general-construction redirect.
+- Expertise = **3 domains**: hydraulic, irrigation, civil (`expertise-detail.data.ts`, specs section `xd-specs`). Hub nodes show a field photo (`.xh__node-img`) and a short label (`exp_<slug>_short`); flow cards carry a real photo (`.xf__photo`, right column ≥ 900 px, banner below). Old slugs pipeline / general-construction redirect.
 - Tone: professional, precise, energetic; the team is young but the copy never says so (owner's request).
 - Home film = `assets/media/hero/sigat-film-720.mp4` (owner's video). About = page-hero + team section (real team photos) + presence from real projects.
 
