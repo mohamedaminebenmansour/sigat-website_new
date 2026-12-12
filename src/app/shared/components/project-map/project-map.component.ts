@@ -16,6 +16,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import * as L from 'leaflet';
 import { MAP_CONFIG, type MapConfig } from '../../../core/config/map-config';
 import type { ProjectMapEntry } from './project-map.types';
+import { loadLeafletCss } from './leaflet-css';
 import { toDivIcon } from './project-map.types';
 
 @Component({
@@ -79,6 +80,7 @@ export class ProjectMapComponent {
   private map: L.Map | null = null;
   private markers = new Map<number, L.Marker>();
   private initialized = false;
+  private destroyed = false;
   private observer: IntersectionObserver | null = null;
 
   /**
@@ -110,8 +112,14 @@ export class ProjectMapComponent {
       if (this.initialized) this.applyCurrent(id);
     });
 
-    afterNextRender(() => this.initWhenVisible());
-    this.destroyRef.onDestroy(() => this.teardown());
+    afterNextRender(() => {
+      void loadLeafletCss(); // start fetching the stylesheet before the map scrolls into view
+      this.initWhenVisible();
+    });
+    this.destroyRef.onDestroy(() => {
+      this.destroyed = true;
+      this.teardown();
+    });
   }
 
   private entryFor(projectId: number): ProjectMapEntry | undefined {
@@ -123,7 +131,7 @@ export class ProjectMapComponent {
     if (!stageEl) return;
 
     if (typeof IntersectionObserver === 'undefined') {
-      this.initMap(stageEl);
+      this.initWhenStyled(stageEl);
       return;
     }
     this.observer = new IntersectionObserver(
@@ -131,12 +139,19 @@ export class ProjectMapComponent {
         if (entries[0]?.isIntersecting) {
           this.observer?.disconnect();
           this.observer = null;
-          this.initMap(stageEl);
+          this.initWhenStyled(stageEl);
         }
       },
       { rootMargin: '200px 0px' },
     );
     this.observer.observe(stageEl);
+  }
+
+  /** Leaflet measures its panes on creation, so build the map only once its CSS is in. */
+  private initWhenStyled(stageEl: HTMLDivElement): void {
+    loadLeafletCss().then(() => {
+      if (!this.destroyed) this.initMap(stageEl);
+    });
   }
 
   private initMap(stageEl: HTMLDivElement): void {

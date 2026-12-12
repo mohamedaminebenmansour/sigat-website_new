@@ -1,2 +1,0 @@
-?? _gitdiff.txt
-?? _gitstatus.txt

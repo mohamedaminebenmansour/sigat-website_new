@@ -1,6 +1,6 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, Injector, inject } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
-import { MockDataService } from '../services/mock-data.service';
+import type { MockDataService } from '../services/mock-data.service';
 import { NAV_LINKS } from '../navigation/navigation.service';
 import { AppTranslateService } from '../services/translate.service';
 
@@ -45,13 +45,25 @@ export const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀
 @Injectable({ providedIn: 'root' })
 export class SiteSearchService {
   private readonly t = inject(TranslateService);
-  private readonly data = inject(MockDataService);
+  private readonly injector = inject(Injector);
   private readonly app = inject(AppTranslateService);
   private cache?: { lang: string; entries: Entry[] };
+  /** projects + expertise data, loaded on first use so it stays out of the initial bundle */
+  private data?: MockDataService;
+  private loading?: Promise<void>;
+
+  /** Load the project / expertise data. Call it when the search gets focus; resolves once it is in. */
+  load(): Promise<void> {
+    return this.loading ??= import('../services/mock-data.service').then(m => {
+      this.data = this.injector.get(m.MockDataService);
+      this.cache = undefined; // rebuild with projects + expertise
+    });
+  }
 
   private index(): Entry[] {
     const lang = this.app.getCurrentLang() || 'fr';
     if (this.cache?.lang === lang) return this.cache.entries;
+    void this.load();
     const tr = (k: string) => { const v = this.t.instant(k); return typeof v === 'string' && v !== k ? v : ''; };
     const e: Entry[] = [];
     const add = (h: SearchHit, extra: string[]) => e.push({ ...h, hay: norm([h.title, h.sub, ...extra].join(' ')) });
@@ -60,11 +72,11 @@ export class SiteSearchService {
       const page = l.path.slice(1);
       add({ kind: 'page', title: tr(l.label), sub: tr(`seo_${page}_d`), path: l.path, icon: PAGE_ICON[l.path] ?? 'fa-file' }, [tr(`seo_${page}_t`), ...(PAGE_WORDS[l.path] ?? [])]);
     }
-    for (const p of this.data.getProjects().filter(p => !p.isOffice)) {
+    for (const p of this.projects().filter(p => !p.isOffice)) {
       add({ kind: 'project', title: p.title, sub: `${p.location} · ${p.year}`, path: `/projects/${p.id}`, icon: 'fa-location-dot' },
           [p.client, p.scope, tr('projects_filter_' + p.category), p.work ? tr('pj_work_' + p.work) : '']);
     }
-    for (const x of this.data.getExpertise()) {
+    for (const x of this.expertise()) {
       const anyX = x as unknown as { slug?: string; titleKey?: string; descriptionKey?: string; detailKeys?: string[] };
       if (!anyX.slug || !anyX.titleKey) continue;
       add({ kind: 'expertise', title: tr(anyX.titleKey), sub: tr(anyX.descriptionKey ?? ''), path: `/expertise/${anyX.slug}`, icon: 'fa-water' },
@@ -82,6 +94,9 @@ export class SiteSearchService {
     this.cache = { lang, entries: e.filter(x => x.title) };
     return this.cache.entries;
   }
+
+  private projects(): ReturnType<MockDataService['getProjects']> { return this.data?.getProjects() ?? []; }
+  private expertise(): ReturnType<MockDataService['getExpertise']> { return this.data?.getExpertise() ?? []; }
 
   /** ranked hits: every word must match; title matches and word starts rank first */
   search(q: string, limit = 8): SearchHit[] {

@@ -160,7 +160,12 @@ export class HeaderComponent {
   toggleLang(): void { const v = !this.langOpen(); this.closePanels(); this.langOpen.set(v); }
   setLang(code: 'fr' | 'en' | 'ar'): void { this.translateService.switchLanguage(code); this.currentLang = code; this.closePanels(); }
   private closePanels(): void { this.moreOpen.set(false); this.langOpen.set(false); }
-  onFocus(): void { this.closePanels(); this.focused.set(true); }
+  onFocus(): void {
+    this.closePanels();
+    this.focused.set(true);
+    // projects + expertise are fetched on first focus; re-run a query typed before they arrived
+    this.search.load().then(() => { if (this.query().trim().length > 1) this.runSearch(this.query()); });
+  }
 
   moreIcon(path: string): string { return MORE_ICON[path] ?? 'fa-circle'; }
 
@@ -188,7 +193,10 @@ export class HeaderComponent {
   }
 
   onSearch(e: Event): void {
-    const q = (e.target as HTMLInputElement).value;
+    this.runSearch((e.target as HTMLInputElement).value);
+  }
+
+  private runSearch(q: string): void {
     this.query.set(q);
     const hits = q.trim().length > 1 ? this.search.search(q) : [];
     this.hits.set(hits);

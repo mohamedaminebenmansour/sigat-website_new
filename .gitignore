@@ -12,7 +12,6 @@ npm-debug.log
 yarn-error.log
 yarn-debug.log*
 lerna-debug.log*
-package-lock.json
 yarn.lock
 
 # IDEs and editors
@@ -73,3 +72,13 @@ src/assets/media/_source/
 # Local master-source media (large originals) � NOT deployed/committed.
 /media-source/
 
+
+# Local scratch: logs, probes and reports from debugging sessions
+*.log
+_git*.txt
+/%TEMP%/
+/playground/
+/.kilo/
+/v3d-*.mjs
+/verify-*.json
+/HOME_*.md
