@@ -23,7 +23,7 @@ import { Box, OutfallEngine } from './outfall-engine';
         <div #ctas class="ho__ctas">
           <a #go routerLink="/contact" class="hx-btn hx-btn--primary"
              (mouseenter)="demand(true)" (mouseleave)="demand(false)" (focus)="demand(true)" (blur)="demand(false)">
-            {{ 'contact_hero_btn_primary' | translate }} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+            {{ 'hx_tap_cta' | translate }} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
           </a>
           <a routerLink="/partnerships" class="ho__ghost">{{ 'hx_tap_partner' | translate }}</a>
         </div>

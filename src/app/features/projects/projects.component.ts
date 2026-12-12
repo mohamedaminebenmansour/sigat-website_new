@@ -10,7 +10,7 @@ import { ProjectsNetworkComponent } from './components/projects-network.componen
 import { HxWaveEdgeComponent } from '../../shared/hydro/hx-wave-edge.component';
 import { ProjectsReferencesComponent } from './components/projects-references.component';
 
-type Filter = 'all' | 'hydraulic' | 'construction';
+type Filter = 'all' | 'ongoing' | 'done';
 
 /**
  * PROJECTS — "where the water arrives".
@@ -68,16 +68,16 @@ export class ProjectsComponent {
   /** Real worksites only (the head office is on the map, not in the list). */
   readonly projects = this.data.getProjects().filter(p => !p.isOffice);
   readonly mapEntries: ProjectMapEntry[] = this.data.getProjectMapEntries();
-  readonly regions = new Set(this.projects.map(p => p.location.split(',')[0].trim())).size;
+  readonly regions = new Set(this.projects.map(p => p.governorate ?? p.location)).size;
 
   readonly active = signal<Filter>('all');
   readonly branches = computed<ManifoldBranch[]>(() => [
     { key: 'all', labelKey: 'projects_filter_all', count: this.projects.length },
-    { key: 'hydraulic', labelKey: 'projects_filter_hydraulic', count: this.projects.filter(p => p.category === 'hydraulic').length },
-    { key: 'construction', labelKey: 'projects_filter_construction', count: this.projects.filter(p => p.category === 'construction').length }
+    { key: 'ongoing', labelKey: 'projects_filter_ongoing', count: this.projects.filter(p => p.status === 'ongoing').length },
+    { key: 'done', labelKey: 'projects_filter_done', count: this.projects.filter(p => p.status === 'done').length }
   ]);
   readonly visible = computed(() => {
     const f = this.active();
-    return f === 'all' ? this.projects : this.projects.filter(p => p.category === f);
+    return f === 'all' ? this.projects : this.projects.filter(p => p.status === f);
   });
 }

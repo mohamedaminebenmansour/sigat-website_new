@@ -21,11 +21,11 @@
 .md-window__play:focus-visible { outline: 3px solid var(--hx-orange); outline-offset: -6px; }
 /* photos: foam → light water */
 .md-photos { background: linear-gradient(180deg, #eef6fd 0, #eaf5fd 100%); padding-top: clamp(2rem, 4vw, 3rem); }
-.md-grid { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+.md-grid { display: grid; gap: 1rem; grid-template-columns: 1fr; grid-auto-flow: dense; }
 @media (min-width: 640px) { .md-grid { grid-template-columns: 1fr 1fr; grid-auto-rows: 240px; } .md-tile--tower { grid-row: span 2; } .md-tile--valves { grid-column: span 2; } }
 @media (min-width: 1024px) {
   .md-grid { grid-template-columns: repeat(3, 1fr); grid-auto-rows: 260px; }
-  .md-tile--tower { grid-row: span 2; } .md-tile--valves { grid-column: span 2; } .md-tile--platform { grid-column: span 2; }
+  .md-tile--tower { grid-row: span 2; } .md-tile--valves { grid-column: span 2; } .md-tile--crew { grid-column: span 2; }
 }
 .md-tile button { position: relative; display: block; width: 100%; height: 100%; min-height: 220px; overflow: hidden; border-radius: 18px; text-align: start; background: #0b4c91; box-shadow: 0 24px 50px -36px rgba(4, 41, 79, .55); }
 @media (max-width: 639px) { .md-tile button { aspect-ratio: 4 / 3; } .md-tile--tower button { aspect-ratio: 3 / 4; } }

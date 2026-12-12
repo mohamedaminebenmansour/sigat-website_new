@@ -14,8 +14,8 @@ export const SHOWCASE_MEDIA: MediaItem[] = [
     id: 'showcase-video',
     type: 'video',
     provider: 'local',
-    src: 'assets/media/hero/AEP-ouled-khalfallah-01.web.mp4',
-    poster: 'assets/media/hero/AEP-ouled-khalfallah-poster.webp',
+    src: 'assets/media/hero/sigat-film-720.mp4',
+    poster: 'assets/media/hero/sigat-film-poster.webp',
     category: 'videos',
     titleKey: 'home_hero_title',
     descriptionKey: 'home_hero_subtitle'

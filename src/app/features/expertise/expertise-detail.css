@@ -57,3 +57,12 @@
 .xd-other__link:hover { background: rgba(255, 255, 255, .14); border-color: var(--hx-orange); }
 .xd-other__link:focus-visible, .xd-proj__card:focus-visible { outline: 3px solid var(--hx-orange); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .xd-sc__tee i, .xd-sc__valve svg, .xd-proj__card img { transition: none; } }
+
+/* specialties (owner's brief): three cards, icon tile, bullet list */
+.xd-specs { background: var(--hx-foam); }
+.xd-specs__grid { align-items: stretch; }
+.xd-spec { display: flex; flex-direction: column; gap: .55rem; }
+.xd-spec__icon { display: grid; place-items: center; width: 3rem; height: 3rem; margin-bottom: .35rem; border-radius: 14px; color: #fff; background: linear-gradient(160deg, #4fb3ff, #1565c0); box-shadow: 0 12px 24px -14px rgba(21, 101, 192, .8); }
+.xd-spec__list { display: grid; gap: .4rem; margin-top: .35rem; padding: 0; list-style: none; }
+.xd-spec__list li { position: relative; padding-inline-start: 1.15rem; font-size: .92rem; line-height: 1.45; color: #2b4a6b; }
+.xd-spec__list li::before { content: ''; position: absolute; inset-inline-start: 0; top: .5em; width: .5rem; height: .5rem; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--hx-orange, #ff7a1a); }

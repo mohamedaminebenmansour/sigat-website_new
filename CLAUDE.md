@@ -1,13 +1,13 @@
 # SIGAT website — working guide
 
-Corporate site for **SIGAT – Société Internationale des Grands Travaux** (Le Bardo, Tunisia, since 2010):
+Corporate site for **SIGAT – Société Internationale des Grands Travaux** (33 bis, rue Hammamet, Le Bardo, Tunisia, since **2018**):
 hydraulic works — water-supply pipelines, reservoirs, pumping stations, sewerage, civil works.
 
 **Design idea:** the whole site is one hydraulic network. Water and glass pipes connect every
 section and every page. The animations must look physically right to a hydraulic engineer.
 
 ## Stack & commands
-- Angular 18 standalone components (no NgModules), Tailwind 3, ngx-translate (fr default, en, ar = RTL).
+- Angular 18 standalone components (no NgModules), Tailwind 3, ngx-translate (fr default, en, ar = RTL, zh = Simplified Chinese, Noto Sans SC).
 - `npx ng build` — must pass. Per-component style budget is 12 kB, so put large CSS in `src/styles/hydro.css`.
 - `npm start` runs the dev server.
 - `npm ci` installs from the committed `package-lock.json`; after adding a dependency, commit the updated lock file.
@@ -31,8 +31,8 @@ section and every page. The animations must look physically right to a hydraulic
 | Careers openings (sample until SIGAT sends real ones) | `src/app/features/careers/careers.data.ts` |
 | Social links (read company-info) | `src/app/core/social/social-links.ts` |
 | Company values (6, shared by Home + About) | `src/app/features/about/components/values.data.ts` |
-| Company figures (15+, 120+, 500 km+, 300+) | `src/app/features/media-showcase/data/company-stats.data.ts` |
-| Translations (always edit all 3) | `src/assets/i18n/{fr,en,ar}.json` |
+| Company figures (real sums of the 6 projects: 6 projects, 480 km+, 3 400+ connections, 15 reservoirs) | `src/app/features/media-showcase/data/company-stats.data.ts` |
+| Translations (always edit all 4) | `src/assets/i18n/{fr,en,ar,zh}.json` |
 | Design tokens + all `hx-*` / `ww-*` / `vp-*` CSS | `src/styles/hydro.css` |
 | **Water in a glass pipe (shared canvas engine)**: `PipeRun` (Beer–Lambert body, lens specular + caustic, 1/7-power turbulent profile tracers, Elder mixing, continuity via `u(s)`, bubbles with buoyancy slip, meniscus front with fountain flow + air entrainment above 0.55·√(gD)), `ValveColumn` (rigid-column valve, tanh start), `prepCanvas`. Used by the expertise hub + flow, projects network, contact form pipe. **Use it for any new pipe; never dashed "marching ants" strokes.** | `src/app/shared/hydro/pipe-flow.ts` |
 
@@ -45,7 +45,7 @@ Story: **where SIGAT's water comes from**, shown as a real installation.
    - **outlet (sortie) = the left tube** (`LEG_LINE`, no valve): it runs once the pump has stopped at HIGH and only while the surface is above its mouth (`mouthLevel`); each drop lowers the level toward the mouth; the water below it is dead storage (the ring never empties after the first fill). Drops form at its end (`LG.drip`);
    - **drain (vidange) = the middle tube** (`DRAIN_LINE`), raised into the reservoir, **closed**: filled through its only opening — once the surface covers the mouth, water spills over the rim (weir, q ∝ head^1.5), falls inside the dry tube as a thin stream (`drainIn`) onto the shut valve, the column rises from there with froth where the stream lands, and the trapped air leaves through the mouth as bubbles into the ring (pulsing "glug"); and its foot is real hardware (`drawDrainClosure`): flange adapter on the glass → flanged gate valve (blue epoxy ductile iron, red handwheel face-on, shut) → bolted blind flange;
    - the ring reservoir **starts empty**. The pump fills it (water climbs the J and pours from the gooseneck) up to the HIGH switch; the scene emits `(pump)` and Home feeds it to the pump's `[running]` input;
-   - once the ring is half full, 5 drops form at the left leg **one after another, not in lockstep** (random growth time, overlapping in flight), carrying 15+, 120+, 500 km+, 300+ and 2010 (founding year, key `ws_founded`). Each drains the ring by 1/5, becomes a low-riding buoy, and launches a **travelling wave packet** (c = 480 px/s). The waves lift the letters as they pass. The letters are **revealed by an air-lift, independent of the drops**: once the section top is in the upper half of the viewport, a bubble plume rises under each letter in turn (0.3 s apart) and the letter breaks the surface; the word is up in ~1.6 s;
+   - once the ring is half full, 5 drops form at the left leg **one after another, not in lockstep** (random growth time, overlapping in flight), carrying the company figures and the founding year (`COMPANY_INFO.founded` = 2018, key `ws_founded`). Each drains the ring by 1/5, becomes a low-riding buoy, and launches a **travelling wave packet** (c = 480 px/s). The waves lift the letters as they pass. The letters are **revealed by an air-lift, independent of the drops**: once the section top is in the upper half of the viewport, a bubble plume rises under each letter in turn (0.3 s apart) and the letter breaks the surface; the word is up in ~1.6 s;
    - buoys: the first drop's float travels farthest from the drip, so floats never cross; touching floats push apart;
    - HOLD 5 s, then the buoys sink one after another, and the pump refills;
    - touch and mouse: a tap drops heavy water from the top of the view (big splash, waves both ways); a drag leaves a wake and pushes the letters it crosses (spring + sloshing). Phones show figures only on the buoys (logo 0.38·W on phones). Figure drops are big and sized to their number (`dropFont` 21–32 px desktop / 15 phone; `dropR`: number big, unit below, ≤ 0.5 × gap to the water); buoys `buoyR` 26–42 px desktop / 21–26 phone, figure fitted inside; the sky's top 30 % is exactly #86d0f7 (the joint's colour); impact splash, rings and spray scale with drop size;
@@ -118,6 +118,12 @@ SIGAT's work is ~70 % pipe installation, so the page shows **how a water main is
 
 ### About
 `features/about/about.component.ts`. Values = `components/values-impeller.component.{ts,html,scss}` (`vi-*`; readout card reuses the global `vp__panel`). Layers: back canvas (pool + drawn spiral current) → `public/assets/vortex.webp` → fixed shadow → `public/assets/impeller.webp` (SVG fallback on image error) → fixed glare → spray canvas → 5 value droplets (safety, quality, sustainability, responsibility, environment — no Engagement), free-floating on an orbit outside the tips, positioned only (never rotated) so labels stay upright. Both images were cut from the owner's two Gemini renders (impeller alone / impeller + water) by matting; the water is the difference outside the impeller, so it only reaches ~1.15 × tip radius (the source frame cropped it). **Rotation is counter-clockwise** (`DIR = -1`): the artwork's tips hook clockwise, so CCW makes them backward-curved. Periods follow a free vortex: impeller 9 s < vortex 15 s < droplets 28 s. Hover eases that droplet to `HOVER_DRIFT`, scale 1.08; followers queue (min angular gap) and re-space by a spring; the orbit radius is clamped so droplets never reach the tips. Tunables exported at the top of the `.ts` (`IMPELLER_SPEED`, `VORTEX_SPEED`, `DROPLET_ORBIT_SPEED`, `ORBIT_RADIUS_PERCENT`, …); `[blendWhite]` = multiply for white-background art. `values-pump` stays on Home only. Its discharge pipe leaves the section sideways. Section id is `values` (Home links to `/about#values`).
+
+### Real content (Dec 2026)
+- 6 real projects (all rural drinking-water supply, client CRDA) in `mock-data.service.ts`, photos in `assets/media/projects/aep-*/` (`cover`, `1..N`, with `-1280`/`-768`). Office = id 7. Fields `governorate`, `fundingKey`, `jv`, `durationDays`.
+- Expertise = **3 domains**: hydraulic, irrigation, civil (`expertise-detail.data.ts`, specs section `xd-specs`). Old slugs pipeline / general-construction redirect.
+- Tone: professional, precise, energetic; the team is young but the copy never says so (owner's request).
+- Home film = `assets/media/hero/sigat-film-720.mp4` (owner's video). About = page-hero + team section (real team photos) + presence from real projects.
 
 ## Rules for every change
 - **Physics must be credible.** Gravity ~1650 px/s². Use real relations (Torricelli, continuity, test pressure = 1.5 × PS, Fresnel-weak reflections). Never animate water in a way that breaks them.

@@ -33,7 +33,7 @@ import { WavePipeComponent } from '../../shared/hydraulics/wave-pipe.component';
             <b class="block font-serif text-xl md:text-2xl">{{ 'footer_cta_title' | translate }}</b>
             <span class="text-sm text-blue-950/85">{{ 'footer_cta_text' | translate }}</span>
           </div>
-          <a routerLink="/contact" class="shrink-0 rounded-xl bg-orange-500 px-6 py-3 font-bold text-white shadow-lg shadow-orange-500/30 transition-colors hover:bg-orange-600">
+          <a routerLink="/careers" class="shrink-0 rounded-xl bg-orange-500 px-6 py-3 font-bold text-white shadow-lg shadow-orange-500/30 transition-colors hover:bg-orange-600">
             {{ 'footer_cta_btn' | translate }}
           </a>
         </div>

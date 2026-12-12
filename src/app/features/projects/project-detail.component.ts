@@ -77,7 +77,7 @@ interface Fact { key: string; value?: string; valueKey?: string; c: string; s: s
                         <span class="ds__metric-label">{{ m.labelKey | translate }}</span>
                         <span class="ds__metric-value">
                           @if (isNumber(m.value)) { <b [hxCount]="toNumber(m.value)"></b> } @else { <b>{{ m.value }}</b> }
-                          @if (m.unit) { <small>{{ m.unit }}</small> }
+                          @if (m.unitKey) { <small>{{ m.unitKey | translate }}</small> } @else if (m.unit) { <small>{{ m.unit }}</small> }
                         </span>
                       </li>
                     }
@@ -159,7 +159,8 @@ export class ProjectDetailComponent {
       { key: 'project_location', value: p.location },
       { key: 'project_duration', value: period },
       ...(p.client ? [{ key: 'project_client', value: p.client }] : []),
-      { key: 'pd_fact_category', valueKey: 'project_category_' + p.category },
+      ...(p.fundingKey ? [{ key: 'project_funding', valueKey: p.fundingKey }] : []),
+      ...(p.jv ? [{ key: 'project_jv', value: p.jv }] : []),
       ...(p.scope ? [{ key: 'project_scope', value: p.scope }] : []),
     ];
     const n = rows.length;

@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
+import type { SupportedLang } from '../navigation/navigation.model';
 
 @Injectable({
   providedIn: 'root'
@@ -14,8 +15,8 @@ export class AppTranslateService {
     this.setHtmlAttributes(lang);
   }
 
-  private static initialLang(): 'fr' | 'en' | 'ar' {
-    const ok = (v: string | null): v is 'fr' | 'en' | 'ar' => v === 'fr' || v === 'en' || v === 'ar';
+  private static initialLang(): SupportedLang {
+    const ok = (v: string | null): v is SupportedLang => v === 'fr' || v === 'en' || v === 'ar' || v === 'zh';
     if (typeof window === 'undefined') return 'fr';
     const q = new URLSearchParams(window.location.search).get('lang');
     if (ok(q)) return q;
@@ -25,9 +26,9 @@ export class AppTranslateService {
 
   /**
    * Switch the active language and update HTML attributes for RTL/LTR support.
-   * @param lang Language code: 'fr', 'en', or 'ar'
+   * @param lang Language code: 'fr', 'en', 'ar' or 'zh'
    */
-  switchLanguage(lang: 'fr' | 'en' | 'ar'): void {
+  switchLanguage(lang: SupportedLang): void {
     this.translate.use(lang);
     this.setHtmlAttributes(lang);
     try { localStorage.setItem('sigat-lang', lang); } catch { /* storage blocked: the choice lasts for this visit */ }
@@ -42,7 +43,7 @@ export class AppTranslateService {
 
   /**
    * Set dir and lang attributes on the <html> element.
-   * Arabic uses RTL; French and English use LTR.
+   * Arabic uses RTL; French, English and Chinese use LTR.
    */
   private setHtmlAttributes(lang: string): void {
     const htmlElement = document.documentElement;
@@ -52,7 +53,7 @@ export class AppTranslateService {
       htmlElement.lang = 'ar';
     } else {
       htmlElement.dir = 'ltr';
-      htmlElement.lang = lang; // 'fr' or 'en'
+      htmlElement.lang = lang === 'zh' ? 'zh-Hans' : lang; // 'fr', 'en' or Simplified Chinese
     }
   }
 }

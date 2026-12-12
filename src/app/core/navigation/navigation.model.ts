@@ -1,4 +1,4 @@
-export type SupportedLang = 'fr' | 'en' | 'ar';
+export type SupportedLang = 'fr' | 'en' | 'ar' | 'zh';
 
 export interface NavigationLink {
   path: string;

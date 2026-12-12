@@ -14,7 +14,7 @@ import { TRADES } from './expertise-detail.data';
  * EXPERTISE DETAIL — one trade (/expertise/:slug), fully translated (xd_* + exp_* keys).
  *  1. Hero: the trade's field photo; its lower edge is the glass pipe (the page's only joint).
  *  2. Scope: the trade's works as branches on a main that fills on scroll (white → foam).
- *  3. Materials (pipeline only): the pipes SIGAT lays (foam).
+ *  3. Specialties (owner's brief) + materials (hydraulics only): foam.
  *  4. Method: how the work is executed, step by step, under the surface (navy).
  *  5. On site: SIGAT projects of this kind + the other trades (navy), wave up into
  *  6. CTA on light water #eaf5fd (= LAST_SECTION_COLOR for /expertise/:slug) → footer.
@@ -35,7 +35,7 @@ import { TRADES } from './expertise-detail.data';
         <a routerLink="/expertise" class="hx-btn hx-btn--ghost"><i class="fa-solid fa-arrow-left xd-back" aria-hidden="true"></i> {{ 'xd_back' | translate }}</a>
       </app-page-hero>
 
-      <section class="pg xd-scope" [class.xd-sink]="!t().materials" [class.xd-scope--foam]="!!t().materials">
+      <section class="pg xd-scope xd-scope--foam">
         <div class="hx-container xd-scope__grid">
           <header class="hx-head hx-reveal xd-scope__head" hxReveal>
             <p class="hx-eyebrow">{{ 'xd_scope_kicker' | translate }}</p>
@@ -43,6 +43,27 @@ import { TRADES } from './expertise-detail.data';
             <p class="hx-lead hx-lead--dark">{{ 'xd_' + t().key + '_intro' | translate }}</p>
           </header>
           <app-expertise-scope [items]="e.detailKeys ?? []" [icons]="t().icons" />
+        </div>
+      </section>
+
+      <section class="pg pg--foam xd-specs" [class.xd-sink]="!t().materials">
+        <div class="hx-container">
+          <header class="hx-head hx-reveal" hxReveal>
+            <p class="hx-eyebrow">{{ 'xd_specs_kicker' | translate }}</p>
+            <h2 class="hx-h2 hx-display">{{ 'xd_specs_title' | translate }}</h2>
+          </header>
+          <div class="pg-grid xd-specs__grid">
+            @for (sp of t().specs; track sp.k; let i = $index) {
+              <article class="pg-card xd-spec hx-reveal" hxReveal [style.--d]="i * 0.1 + 's'">
+                <span class="xd-spec__icon" aria-hidden="true"><i class="fa-solid {{ sp.icon }}"></i></span>
+                <h3>{{ 'xd_sp_' + sp.k + '_t' | translate }}</h3>
+                <p>{{ 'xd_sp_' + sp.k + '_d' | translate }}</p>
+                <ul class="xd-spec__list">
+                  @for (n of range(sp.n); track n) { <li>{{ 'xd_sp_' + sp.k + '_l' + n | translate }}</li> }
+                </ul>
+              </article>
+            }
+          </div>
         </div>
         @if (!t().materials) { <app-hx-wave-edge color="#0a3d73" /> }
       </section>
@@ -97,7 +118,7 @@ import { TRADES } from './expertise-detail.data';
                 <a class="xd-proj__card hx-reveal" hxReveal [routerLink]="['/projects', p.id]">
                   <img [src]="p.media?.cover ?? p.imageUrl" alt="" loading="lazy" decoding="async" />
                   <span class="xd-proj__body">
-                    <span class="xd-proj__chip">{{ 'projects_filter_' + p.category | translate }} · {{ p.year }}</span>
+                    <span class="xd-proj__chip">{{ 'pj_work_' + (p.work ?? 'supply') | translate }} · {{ p.year }}</span>
                     <span class="xd-proj__title hx-display">{{ p.title }}</span>
                     <span class="xd-proj__loc"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> {{ p.location }}</span>
                   </span>
@@ -145,7 +166,8 @@ export class ExpertiseDetailComponent {
     if (!e && this.slug()) queueMicrotask(() => this.router.navigateByUrl('/expertise', { replaceUrl: true }));
     return e;
   });
-  readonly t = computed(() => TRADES[this.slug()] ?? TRADES['pipeline']);
+  readonly t = computed(() => TRADES[this.slug()] ?? TRADES['hydraulic']);
+  range(n: number): number[] { return Array.from({ length: n }, (_, i) => i + 1); }
   readonly steps = computed(() => Array.from({ length: this.t().steps }, (_, i) => i + 1));
   readonly projects = computed(() =>
     this.data.getProjects().filter(p => !p.isOffice && p.work && this.t().works.includes(p.work)));

@@ -14,6 +14,7 @@ import { HxFlowTransitionComponent } from '../shared/hydro/hx-flow-transition.co
  */
 const LAST_SECTION_COLOR: Record<string, string> = {
   '/home': '#0b4c91', // home ends in the outfall's pool
+  '/about': '#eaf5fd', // about ends on the presence figures
   '/contact': '#eaf5fd', // contact ends on the map of the sites
   '/projects': '#eaf5fd', // projects end on the map too
   '/careers': '#eaf5fd', // careers ends on light water

@@ -1,3 +1,4 @@
+import type { SupportedLang } from '../../core/navigation/navigation.model';
 import { Component, ElementRef, HostListener, ViewChild, effect, inject, input, output } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -89,7 +90,7 @@ export class MobileMenuComponent {
   @HostListener('document:keydown.escape')
   onEscape(): void { if (this.isOpen()) this.close.emit(); }
 
-  switchLanguage(lang: 'fr' | 'en' | 'ar'): void {
+  switchLanguage(lang: SupportedLang): void {
     this.appTranslateService.switchLanguage(lang);
     this.currentLang = lang;
   }

@@ -10,7 +10,7 @@
  *   1. FILL  — the ring starts EMPTY; the pump fills it (water climbs the J
  *              and pours from the gooseneck) up to the HIGH float switch.
  *   2. DROPS — five drops form at the left leg (Tate's law), each carrying a
- *              figure (15+, 120+, 500 km+, 300+, 2010). Each one drains the
+ *              figure (6, 480 km+, 3400+, 15, 2018). Each one drains the
  *              ring, splashes, becomes a buoy, and launches a travelling wave
  *              along the surface; the wave raises the letters it passes —
  *              on the first cycle it is THE WAVE THAT MAKES THE LETTER APPEAR.

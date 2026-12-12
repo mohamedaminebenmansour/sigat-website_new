@@ -28,6 +28,9 @@ export const routes: Routes = [
             path: '',
             loadComponent: () => import('./features/expertise/expertise.component').then(m => m.ExpertiseComponent)
           },
+          // the four former trades were merged into three fields (Dec 2026)
+          { path: 'pipeline', redirectTo: 'hydraulic', pathMatch: 'full' },
+          { path: 'general-construction', redirectTo: 'civil', pathMatch: 'full' },
           {
             path: ':slug',
             loadComponent: () => import('./features/expertise/expertise-detail.component').then(m => m.ExpertiseDetailComponent)

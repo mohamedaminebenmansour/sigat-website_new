@@ -15,7 +15,8 @@ export const NAV_LINKS: NavigationLink[] = [
 export const SUPPORTED_LANGUAGES: LanguageOption[] = [
   { code: 'fr', label: 'FR' },
   { code: 'en', label: 'EN' },
-  { code: 'ar', label: 'عر' }
+  { code: 'ar', label: 'عر' },
+  { code: 'zh', label: '中文' }
 ];
 
 @Injectable({ providedIn: 'root' })
