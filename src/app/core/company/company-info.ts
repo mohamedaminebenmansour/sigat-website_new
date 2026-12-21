@@ -67,7 +67,7 @@ export const CONTACT_ROUTES: Record<ContactAudience, { to: string; tag: string }
   supplier:      { to: COMPANY_INFO.email, tag: 'Fournisseur' },
   subcontractor: { to: COMPANY_INFO.email, tag: 'Sous-traitant' },
   partner:       { to: COMPANY_INFO.email, tag: 'Partenariat' },
-  job:           { to: COMPANY_INFO.email, tag: 'Candidature' },
+  job:           { to: 'recrutement.sigat@gmail.com', tag: 'Candidature' },
 };
 
 /**

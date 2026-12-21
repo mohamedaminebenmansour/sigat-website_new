@@ -10,7 +10,7 @@ import { Project } from '../../../core/models/project.model';
 import { ProjectGalleryComponent } from './project-gallery.component';
 
 /** Story section identifiers (also used to build unique ARIA ids). */
-type SectionKey = 'overview' | 'challenge' | 'execution' | 'equipment';
+type SectionKey = 'overview' | 'challenge' | 'figures' | 'execution' | 'equipment';
 
 interface StorySection {
   key: SectionKey;
@@ -22,6 +22,7 @@ interface StorySection {
 const SECTION_LABEL_KEYS: Record<SectionKey, string> = {
   overview: 'project_overview',
   challenge: 'project_challenge',
+  figures: 'project_figures',
   execution: 'project_execution',
   equipment: 'project_equipment',
 };
@@ -106,7 +107,19 @@ const pad2 = (n: number): string => String(n).padStart(2, '0');
                   >
                     <div class="min-h-0">
                       <div class="pb-7 pl-11 pr-2">
-                        @if (isListSection(s.key)) {
+                        @if (s.key === 'figures') {
+                          <dl class="grid grid-cols-2 gap-3">
+                            @for (m of project().metrics ?? []; track $index; let j = $index) {
+                              <div class="story-item-in flex flex-col-reverse rounded-xl border border-blue-100 bg-sky-50/60 px-4 py-3"
+                                   [style.animationDelay]="j * 55 + 'ms'">
+                                <dt class="mt-1 text-sm leading-snug text-gray-600">{{ m.labelKey | translate }}</dt>
+                                <dd class="text-2xl font-bold tabular-nums text-blue-900">
+                                  {{ m.value }}@if (m.unit) {<small class="ms-1 text-sm font-semibold text-orange-500">{{ m.unit }}</small>}
+                                </dd>
+                              </div>
+                            }
+                          </dl>
+                        } @else if (isListSection(s.key)) {
                             <ul class="space-y-3">
                               @for (key of itemsFor(s.key); track key; let j = $index) {
                                 <li
@@ -176,6 +189,9 @@ export class ProjectStoryComponent {
     ];
     if (c?.challengeKey) {
       list.push({ key: 'challenge', labelKey: SECTION_LABEL_KEYS.challenge });
+    }
+    if (this.project().metrics?.length) {
+      list.push({ key: 'figures', labelKey: SECTION_LABEL_KEYS.figures });
     }
     if (c?.executionScopeKeys?.length) {
       list.push({
