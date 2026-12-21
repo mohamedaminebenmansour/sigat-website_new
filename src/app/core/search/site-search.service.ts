@@ -27,7 +27,7 @@ const PAGE_ICON: Record<string, string> = {
 const PAGE_WORDS: Record<string, string[]> = {
   '/careers': ['emploi', 'job', 'jobs', 'cv', 'stage', 'recrutement', 'offre', 'career', 'internship', 'وظيفة', 'توظيف'],
   '/contact': ['devis', 'quote', 'adresse', 'address', 'telephone', 'phone', 'email', 'mail', 'bureau', 'office', 'اتصال', 'عنوان'],
-  '/hse': ['securite', 'safety', 'qualite', 'quality', 'iso', 'environnement', 'environment', 'سلامة', 'جودة'],
+  '/hse': ['qse', 'hse', 'securite', 'safety', 'qualite', 'quality', 'iso', 'environnement', 'environment', 'سلامة', 'جودة'],
   '/projects': ['chantier', 'chantiers', 'reference', 'references', 'realisations', 'works', 'site', 'مشاريع'],
   '/partnerships': ['fournisseur', 'supplier', 'sous-traitant', 'subcontractor', 'groupement', 'partenaire', 'partner', 'شراكة'],
   '/expertise': ['metier', 'metiers', 'services', 'savoir-faire', 'خبرة'],

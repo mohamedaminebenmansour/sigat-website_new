@@ -17,8 +17,6 @@ export interface Opening {
 }
 
 export const OPENINGS: Opening[] = [
+  // Real opening sent by SIGAT (Dec 2026): Ingénieur(e) en hydraulique, Tunis + site travel.
   { id: 'works_engineer', role: 'j_engineer', icon: 'fa-helmet-safety', place: 'careers_place_tunis', contract: 'cdi' },
-  { id: 'foreman_pipes', role: 'j_foreman', icon: 'fa-person-digging', place: 'careers_place_sites', contract: 'cdd' },
-  { id: 'hse_officer', role: 'j_hse', icon: 'fa-shield-halved', place: 'careers_place_sites', contract: 'cdi' },
-  { id: 'intern', role: 'j_intern', icon: 'fa-graduation-cap', place: 'careers_place_tunis', contract: 'stage' },
 ];

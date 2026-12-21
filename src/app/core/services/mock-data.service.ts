@@ -56,9 +56,9 @@ export class MockDataService {
         executionScopeKeys: ['project_1_c1', 'project_1_c2', 'project_1_c3', 'project_1_c4']
       },
       metrics: [
-        { labelKey: 'pm_reservoir', value: '500', unit: 'm³' },
+        { labelKey: 'pm_res_cap', value: '500', unit: 'm³' },
         { labelKey: 'pm_connections', value: '800' },
-        { labelKey: 'pm_diameters', value: '110–315', unit: 'mm' },
+        { labelKey: 'pm_diameters', value: '110–315' },
         { labelKey: 'pm_period', value: '2025–2026' }
       ],
       locationGeo: { name: 'Haffouz, Kairouan', city: 'Ouled Khalfallah', region: 'Kairouan', latitude: 35.598, longitude: 9.612 }
@@ -104,10 +104,10 @@ export class MockDataService {
         executionScopeKeys: ['project_2_c1', 'project_2_c2', 'project_2_c3', 'project_2_c4', 'project_2_c5']
       },
       metrics: [
-        { labelKey: 'pm_pipes', value: '99', unit: 'km' },
+        { labelKey: 'pm_linear', value: '99 000' },
         { labelKey: 'pm_connections', value: '550' },
         { labelKey: 'pm_storage', value: '150', unit: 'm³' },
-        { labelKey: 'pm_delay', value: '420', unitKey: 'pm_days' }
+        { labelKey: 'pm_delay', value: '420' }
       ],
       locationGeo: { name: 'Oueslatia, Kairouan', city: 'Zaghdoud', region: 'Kairouan', latitude: 35.902, longitude: 9.64 }
     },
@@ -152,10 +152,10 @@ export class MockDataService {
         executionScopeKeys: ['project_3_c1', 'project_3_c2', 'project_3_c3', 'project_3_c4', 'project_3_c5']
       },
       metrics: [
-        { labelKey: 'pm_pipes', value: '105', unit: 'km' },
+        { labelKey: 'pm_linear', value: '105 000' },
         { labelKey: 'pm_connections', value: '1 050' },
         { labelKey: 'pm_storage', value: '450', unit: 'm³' },
-        { labelKey: 'pm_delay', value: '400', unitKey: 'pm_days' }
+        { labelKey: 'pm_delay', value: '400' }
       ],
       locationGeo: { name: 'Hajeb El Ayoun, Kairouan', city: 'Hajeb El Ayoun', region: 'Kairouan', latitude: 35.393, longitude: 9.541 }
     },
@@ -198,10 +198,10 @@ export class MockDataService {
         executionScopeKeys: ['project_4_c1', 'project_4_c2', 'project_4_c3', 'project_4_c4', 'project_4_c5', 'project_4_c6']
       },
       metrics: [
-        { labelKey: 'pm_pipes', value: '112', unit: 'km' },
+        { labelKey: 'pm_linear', value: '112 000' },
         { labelKey: 'pm_connections', value: '560' },
         { labelKey: 'pm_semi', value: '150', unit: 'm³' },
-        { labelKey: 'pm_delay', value: '300', unitKey: 'pm_days' }
+        { labelKey: 'pm_delay', value: '300' }
       ],
       locationGeo: { name: 'Sakiet Sidi Youssef, Le Kef', city: 'Sidi Rebah – Ettabia', region: 'Le Kef', latitude: 36.196, longitude: 8.392 }
     },
@@ -210,7 +210,7 @@ export class MockDataService {
       title: 'Msalsel',
       work: 'supply',
       category: 'hydraulic',
-      status: 'ongoing',
+      status: 'done',
       location: 'Haffouz, Kairouan',
       governorate: 'Kairouan',
       year: '2025',
@@ -249,7 +249,7 @@ export class MockDataService {
         { labelKey: 'pm_pipes', value: '62', unit: 'km' },
         { labelKey: 'pm_connections', value: '504' },
         { labelKey: 'pm_new_storage', value: '250', unit: 'm³' },
-        { labelKey: 'pm_delay', value: '360', unitKey: 'pm_days' }
+        { labelKey: 'pm_delay', value: '360' }
       ],
       locationGeo: { name: 'Haffouz, Kairouan', city: 'Msalsel', region: 'Kairouan', latitude: 35.672, longitude: 9.735 }
     },
@@ -293,7 +293,7 @@ export class MockDataService {
         { labelKey: 'pm_pipes', value: '104,5', unit: 'km' },
         { labelKey: 'pm_reservoir', value: '250', unit: 'm³' },
         { labelKey: 'pm_rehab', value: '100', unit: 'm³' },
-        { labelKey: 'pm_delay', value: '180', unitKey: 'pm_days' }
+        { labelKey: 'pm_delay', value: '180' }
       ],
       locationGeo: { name: 'Kairouan', city: 'Guattar', region: 'Kairouan', latitude: 35.56, longitude: 9.93 }
     },

@@ -76,7 +76,7 @@ export class SeoService {
     this.i18n.get([tk, dk, 'seo_trade_suffix']).subscribe(tr => {
       const where = project?.governorate ? `${project.title}, ${project.governorate}` : project?.title;
       const t = project ? `${where} – ${tr[tk]}` : trade ? `${tr[tk]} – ${tr['seo_trade_suffix']}` : tr[tk], d = tr[dk];
-      const full = page === 'home' ? t : `${t} | SIGAT`;
+      const full = page === 'home' || /SIGAT/.test(t) ? t : `${t} | SIGAT`;
       this.title.setTitle(full);
       this.meta.updateTag({ name: 'description', content: d });
       this.meta.updateTag({ property: 'og:title', content: full });
