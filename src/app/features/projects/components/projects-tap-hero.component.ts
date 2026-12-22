@@ -83,7 +83,9 @@ function computeLayout(W: number, H: number, mob: boolean): Layout {
   const wallW = mob ? 34 : 56;
   const fit = (r: number) =>
     wallX + wallW + r * 5.0 + 8 + r * 3.15 + r * 2.25 + r * 2.05 + r;
-  const maxX = mob ? W * 0.86 : W * 0.54;
+  // desktop: stay clear of the copy column (.hx-tap__copy: 560 px wide, right-aligned in a 1200 px frame)
+  const copyLeft = W - Math.max(16, (W - 1200) / 2) - Math.min(560, W - 32);
+  const maxX = mob ? W * 0.86 : Math.min(W * 0.54, copyLeft - 24);
   while (pR > 15 && fit(pR) > maxX) pR -= 1;
 
   // phones: the installation sits in the band under the copy (440 px at the bottom of the section)
@@ -236,7 +238,7 @@ export class ProjectsTapHeroComponent implements AfterViewInit, OnDestroy {
 
     if (this.W !== W || this.H !== H) {
       this.W = W; this.H = H;
-      this.mob = W < 768;
+      this.mob = W < 1024;                    // same breakpoint as the CSS: copy on top, installation in the band below
       this.L = computeLayout(W, H, this.mob);
     }
     const L = this.L;

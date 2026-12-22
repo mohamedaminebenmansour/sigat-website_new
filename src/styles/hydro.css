@@ -1028,7 +1028,7 @@ html[lang^='zh'] .hx-eyebrow { letter-spacing: .08em; }
 .ws__band { position: absolute; inset: 0; pointer-events: none; }
 .ws__cv { position: sticky; top: 0; display: block; width: 100%; height: 100vh; }
 .ws__story {
-  position: absolute; z-index: 1; right: clamp(16px, 5vw, 90px); width: min(560px, 46%); cursor: auto;
+  position: absolute; z-index: 1; right: max(clamp(16px, 5vw, 90px), calc((100% - 1600px) / 2)); width: min(560px, 46%); cursor: auto;
   color: #08335f; text-shadow: 0 1px 0 rgba(255, 255, 255, .35);
 }
 @media (max-width: 767px) { .ws__story { left: 1.25rem; right: 1.25rem; width: auto; } }
