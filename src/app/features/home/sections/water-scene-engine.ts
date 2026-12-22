@@ -58,9 +58,10 @@ const J_LINE = uu([[372, 1068], [440, 1010], [500, 930], [545, 840], [568, 740],
  *  leg (VALVE_Y) opens only after the pump has stopped (fill-and-draw), and shuts at the LOW switch, which
  *  keeps the strainer submerged (minimum submergence against vortex air entrainment). */
 const LEG_LINE = uu([[298, 428], [296, 450], [292, 550], [298, 650], [312, 750], [328, 830], [337, 872], [337, 880]]);
-/** DRAIN (vidange) = the MIDDLE tube. Its mouth (y 450) is flush with the reservoir floor at its lowest
- *  point (x 424 ≈ the ellipse's bottom), and it is CLOSED at its foot by a gate valve + blind flange. */
-const DRAIN_LINE = uu([[424, 450], [424, 600], [424, 800], [424, 868]]);
+/** DRAIN (vidange) = the MIDDLE tube. It leaves the underside of the reservoir at its lowest point (x 424 ≈ the
+ *  ellipse's bottom; mouth flush with the floor, y 450, hidden by the ring band), as in the official logo, and it
+ *  is CLOSED at its foot by a gate valve + blind flange. */
+const DRAIN_LINE = uu([[424, 522], [424, 600], [424, 800], [424, 868]]);   // seen from under the ring band down
 const OUT_MOUTH_Y = u(428), DRAIN_MOUTH_Y = u(450);
 const TUBE_R = u(34);                       // glass tube outer radius
 const STRAINER = { x: u(298), y: OUT_MOUTH_Y, h: u(28) };   // crépine on the outlet mouth (height in logo units)
@@ -182,6 +183,7 @@ export class WaterSceneEngine {
   private jFill = 0; private jV = 0; private jPh = 0;
   // drain leg: column above the valve (fraction, filled from the valve up), valve opening,
   // and the column below the valve between tail legT and front legF (arclengths)
+  private legFill = 1;                          // outlet leg: water from the strainer down (fraction of its length)
   private sValve = 0; private legUpper = 0; private valve = 0; private releasing = false;
   private legT = 0; private legF = 0; private legV = 0; private legTV = 0; private legPh = 0;
   private ringPh = 0;
@@ -581,13 +583,13 @@ export class WaterSceneEngine {
       // FILL-AND-DRAW: the outlet valve opens only once the pump has stopped at HIGH, so the inlet
       // never feeds the outlet directly; it shuts at the LOW switch (after the last figure).
       if (!this.releasing && this.dropsDone < n && !this.pumpRun && this.level > this.lowLevel + 0.02) this.releasing = true;
-      const atOutlet = this.legPath && this.legF >= this.legPath.length - 0.5 && this.legT <= this.sValve + 0.5;
+      const atOutlet = this.legFill >= 1;              // the outlet leg stands full down to the drip
       // Torricelli: the leg runs full down to the outlet, so the driving head is the drop from the free
       // surface to the outlet end, Q = Cd·a·√(2g·h). Q is scaled so a figure drop takes ~0.85 s at HIGH;
       // as the reservoir draws down, h falls and every drop takes a little longer to form.
       const dV = (volOf(this.highLevel) - volOf(this.lowLevel)) / Math.max(1, n);   // each figure carries 1/n of the working volume
       const hOut = (y: number) => Math.max(1, this.M(0, LG.drip.y)[1] - y);
-      this.qOut = this.releasing && atOutlet && this.valve > 0.8 ? (dV / 0.85) * Math.sqrt(hOut(this.levelY()) / hOut(this.levelYOf(this.highLevel))) : 0;
+      this.qOut = this.releasing && atOutlet ? (dV / 0.85) * Math.sqrt(hOut(this.levelY()) / hOut(this.levelYOf(this.highLevel))) : 0;
       if (!this.pendant && this.dropsDone < n && this.qOut > 0) {
         this.dripWait -= dt;
         if (this.dripWait <= 0) this.pendant = { v: 0, V: dV, r: 2, R: this.dropR(this.dropsDone), i: this.dropsDone };
@@ -686,8 +688,9 @@ export class WaterSceneEngine {
     } else this.drainIn = Math.max(0, this.drainIn - dt * 3);
     // drain leg — the valve is turned by hand-ish speed (~0.35 s)
     this.valve = clamp(this.valve + (this.releasing ? 1 : -1) * dt / 0.35, 0, 1);
-    if (this.level > this.mouthLevel + 0.01) this.legUpper = Math.min(1, this.legUpper + dt * 1.6);   // water above the strainer runs down to the shut valve
-    else if (this.valve > 0.2) this.legUpper = Math.max(0, this.legUpper - dt * 0.8);                // mouth uncovered + open valve: it drains
+    // outlet leg (no valve): it runs full from the strainer to the drip whenever the strainer is covered
+    if (this.level > this.mouthLevel + 0.01) this.legFill = Math.min(1, this.legFill + dt * 1.4);
+    else this.legFill = Math.max(0, this.legFill - dt * 0.8);
     // point sink at the strainer: tracers drawn in radially, |v| = q / (π r) (2-D sink, continuity)
     if (this.qOut > 0) {
       const [sx, sy] = this.M(STRAINER.x, STRAINER.y - STRAINER.h * 0.5);
@@ -713,7 +716,7 @@ export class WaterSceneEngine {
       this.legTV = Math.min(this.legTV + g * dt, 1400 * s); this.legT = Math.min(this.legF, this.legT + this.legTV * dt);  // the column falls out
       if (this.legF < Ll) { this.legV = Math.min(this.legV + g * dt, 1200 * s); this.legF = Math.min(Ll, this.legF + this.legV * dt); }
     } else { this.legT = this.legF = this.sValve; this.legV = this.legTV = 0; }
-    this.legPh += dt * (this.valve > 0.25 ? 1 : 0.2);
+    this.legPh += dt * (this.qOut > 0 ? 1 : 0);
     this.ringPh += dt;
     // pour splash + ring bubbles + ripples
     const wl = this.levelY();
@@ -830,10 +833,8 @@ export class WaterSceneEngine {
     if (this.jPath && this.jFill > 0) { const jp = this.jPath; this.inBore(ctx, 0, box, g => this.tubeWater(g, jp, 0, this.jFill * jp.length, r, this.jPh * 1.2, this.jV > 0 && this.pumpOn, false, this.jFill < 1)); }
     // outlet: the column from the strainer down to the shut valve, then the column the valve releases
     if (this.legPath) {
-      const lp = this.legPath, flowing = this.valve > 0.25 && this.legUpper > 0.3;
-      if (this.legUpper > 0) this.inBore(ctx, 1, box, g => this.tubeWater(g, lp, this.sValve * (1 - this.legUpper), this.sValve, r, this.legPh * 60 * s, flowing, this.legUpper < 1, false));
-      if (this.legF > this.legT + 0.5) this.inBore(ctx, 1, box, g => this.tubeWater(g, lp, this.legT, this.legF, r, this.legPh * 60 * s, true, this.legT > this.sValve + 0.5, this.legF < lp.length - 0.5));
-      this.drawValve(ctx, lp);
+      const lp = this.legPath;
+      if (this.legFill > 0) this.inBore(ctx, 1, box, g => this.tubeWater(g, lp, 0, this.legFill * lp.length, r, this.legPh * 60 * s, this.qOut > 0, false, this.legFill < 1));
     }
     this.drawStrainer(ctx);
     // closed drain: still water standing on the shut valve, then the real closure at its foot
@@ -1010,35 +1011,6 @@ export class WaterSceneEngine {
     }
     ctx.fillStyle = 'rgba(235,250,255,0.95)';
     for (const p of this.jet) { ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); }
-  }
-
-  /** quarter-turn ball valve on the outlet leg: flanged body across the tube, stem outward, orange lever
-   *  (along the pipe = open, across = shut, foreshortened as it turns) */
-  private drawValve(ctx: CanvasRenderingContext2D, p: Path) {
-    const a = p.at(this.sValve), R = Math.max(5, TUBE_R * this.s);
-    ctx.save();
-    ctx.translate(a.x, a.y); ctx.rotate(Math.atan2(a.ty, a.tx));
-    const bw = R * 1.5, bh = R * 2.7;
-    ctx.fillStyle = '#8fa4b8';
-    for (const fx of [-bw * 0.62, bw * 0.62]) ctx.fillRect(fx - R * 0.16, -bh * 0.56, R * 0.32, bh * 1.12);   // flanges
-    const gr = ctx.createLinearGradient(0, -bh / 2, 0, bh / 2);
-    gr.addColorStop(0, '#5d9be0'); gr.addColorStop(0.4, '#2a6fc4'); gr.addColorStop(1, '#123f7a');
-    ctx.fillStyle = gr; ctx.beginPath(); ctx.roundRect(-bw / 2, -bh / 2, bw, bh, R * 0.3); ctx.fill();
-    ctx.strokeStyle = 'rgba(8,30,60,0.6)'; ctx.lineWidth = 1; ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.beginPath(); ctx.arc(0, 0, R * 0.55, 0, 7); ctx.fill();   // ball housing
-    const side = a.ty > 0 ? 1 : -1;                       // stem out to the left of the logo
-    const stemEnd = side * (bh / 2 + R * 0.55);
-    ctx.strokeStyle = '#c7d2dd'; ctx.lineWidth = Math.max(2, R * 0.28);
-    ctx.beginPath(); ctx.moveTo(0, side * bh / 2); ctx.lineTo(0, stemEnd); ctx.stroke();
-    const phi = (1 - this.valve) * Math.PI / 2, L = R * 2.6;
-    const lx = L * Math.cos(phi), ly = stemEnd + side * L * 0.3 * Math.sin(phi);
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = '#c4570e'; ctx.lineWidth = Math.max(3, R * 0.5);
-    ctx.beginPath(); ctx.moveTo(0, stemEnd); ctx.lineTo(lx, ly); ctx.stroke();
-    ctx.strokeStyle = '#ff7a1a'; ctx.lineWidth = Math.max(2, R * 0.36); ctx.stroke();
-    ctx.fillStyle = '#ff9d55'; ctx.beginPath(); ctx.arc(lx, ly, Math.max(1.6, R * 0.26), 0, 7); ctx.fill();
-    ctx.fillStyle = '#4b5d70'; ctx.beginPath(); ctx.arc(0, stemEnd, Math.max(1.4, R * 0.2), 0, 7); ctx.fill();
-    ctx.restore();
   }
 
   /**
