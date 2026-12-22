@@ -1617,3 +1617,6 @@ textarea.ci-input { resize: vertical; }
   .ht .crv__copy > header { order: 0; }
   .ht__steps { order: 2; margin-top: 0; }
 }
+
+/* deep links from Home land under the fixed header */
+#projects-list, #project-inquiry { scroll-margin-top: 84px; }

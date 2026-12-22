@@ -353,25 +353,8 @@ export function drawWater(
   ctx.clip();
   ctx.globalCompositeOperation = 'lighter';
 
-  // 3. Light shafts (god rays) refracted from the surface.
-  if (opts.shafts !== false) {
-    for (let i = 0; i < 6; i++) {
-      const cx = ((i + 0.5) / 6) * w + Math.sin(t * 0.25 + i * 1.7) * w * 0.05;
-      const sw = 40 + 50 * (0.5 + 0.5 * Math.sin(t * 0.4 + i));
-      const len = Math.min(h - y0, 520);
-      const sg = ctx.createLinearGradient(0, y0, 0, y0 + len);
-      sg.addColorStop(0, `rgba(170,220,255,${0.10 + 0.05 * Math.sin(t * 0.7 + i * 2)})`);
-      sg.addColorStop(1, 'rgba(170,220,255,0)');
-      ctx.fillStyle = sg;
-      ctx.beginPath();
-      ctx.moveTo(cx - sw * 0.5, y0);
-      ctx.lineTo(cx + sw * 0.5, y0);
-      ctx.lineTo(cx + sw * 1.6 + 60, y0 + len);
-      ctx.lineTo(cx - sw * 0.2 + 60, y0 + len);
-      ctx.closePath();
-      ctx.fill();
-    }
-  }
+  // 3. (no light shafts: the owner found the slow god rays read as a still background behind the moving water)
+  void opts.shafts;
 
   // 4. Caustic ribbons just under the surface.
   if (opts.caustics !== false) {

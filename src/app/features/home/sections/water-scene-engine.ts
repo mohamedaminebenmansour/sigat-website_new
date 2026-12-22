@@ -3,7 +3,7 @@
  *
  *   sky (no caustics) │ the official logo = a living reservoir │ 3D crystal
  *   ────────────────── water surface ─────────────────────────── "SIGAT"
- *   water body: caustics, rays, the rising main to the pump below, the
+ *   water body: caustics, the rising main to the pump below, the
  *   figures floating as buoys, the story written on the water.
  *
  * THE CYCLE (a real reservoir with level control):
@@ -194,7 +194,7 @@ export class WaterSceneEngine {
   private readonly drainLevel = (LG.ringBottom - DRAIN_MOUTH_Y) / (LG.ringBottom - LG.full);
   /** LOW float switch (strainer kept submerged) and HIGH float switch, as level fractions */
   private readonly lowLevel = (LG.ringBottom - LOW_Y) / (LG.ringBottom - LG.full);
-  private readonly highLevel = 0.92;
+  private readonly highLevel = 0.8;                // HIGH switch: well below the gooseneck (freeboard + air gap)
   /** water drawn toward the strainer while the outlet runs (2-D point sink: v ∝ 1/r) */
   private sinkP: P[] = [];
   private qOut = 0;                                // outlet discharge, normalised volume / s
@@ -798,13 +798,6 @@ export class WaterSceneEngine {
     const g = c.getContext('2d')!;
     g.setTransform(0.5, 0, 0, 0.5, 0, -y0 * 0.5);
     g.clearRect(0, y0, W, y1 - y0);
-    for (let r = 0; r < 6; r++) {
-      const x = ((r + 0.5) * W) / 6 + Math.sin(this.t * 0.3 + r * 1.4) * 40;
-      const gr = g.createLinearGradient(0, this.surfY, 0, this.surfY + 700);
-      gr.addColorStop(0, 'rgba(255,255,255,0.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-      g.fillStyle = gr; g.beginPath();
-      g.moveTo(x - 16, this.surfY); g.lineTo(x + 24, this.surfY); g.lineTo(x - 70, this.surfY + 700); g.lineTo(x - 160, this.surfY + 700); g.fill();
-    }
     const tile = (img: HTMLCanvasElement, S: number, ox: number, oy: number, a: number) => {
       g.globalAlpha = a;
       const sx = ((ox % S) + S) % S - S, sy = ((oy % S) + S) % S - S;

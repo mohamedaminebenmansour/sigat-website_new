@@ -21,7 +21,7 @@ import { Box, OutfallEngine } from './outfall-engine';
         <h2 #ttl id="ho-title" class="hx-h2 hx-display">{{ 'hx_tap_title' | translate }}</h2>
         <p #lead class="ho__lead">{{ 'hx_tap_text' | translate }}</p>
         <div #ctas class="ho__ctas">
-          <a #go routerLink="/contact" class="hx-btn hx-btn--primary"
+          <a #go routerLink="/contact" [queryParams]="{ type: 'client' }" class="hx-btn hx-btn--primary"
              (mouseenter)="demand(true)" (mouseleave)="demand(false)" (focus)="demand(true)" (blur)="demand(false)">
             {{ 'hx_tap_cta' | translate }} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
           </a>

@@ -20,7 +20,7 @@ import { HxRevealDirective } from '../../../shared/hydro/hx-reveal.directive';
             <p class="hx-eyebrow">{{ 'hx_proj_kicker' | translate }}</p>
             <h2 class="hx-h2 hx-display">{{ 'hx_proj_title' | translate }}</h2>
           </div>
-          <a routerLink="/projects" class="hx-link">
+          <a routerLink="/projects" fragment="projects-list" class="hx-link">
             {{ 'hx_proj_all' | translate }} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
           </a>
         </header>

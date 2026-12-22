@@ -1,4 +1,5 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { ViewportScroller } from '@angular/common';
 import { SeoService } from '../core/seo/seo.service';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -47,6 +48,7 @@ export class MainLayoutComponent {
 
   constructor() {
     inject(SeoService).init(inject(DestroyRef));
+    inject(ViewportScroller).setOffset([0, 84]);          // #anchors land under the fixed header
     const router = inject(Router);
     const update = () => {
       const path = router.url.split(/[?#]/)[0];

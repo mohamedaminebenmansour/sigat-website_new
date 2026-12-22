@@ -742,7 +742,7 @@ export class ReservoirEngine {
       g.addColorStop(0, 'rgba(140,210,255,0.72)'); g.addColorStop(0.4, 'rgba(60,150,240,0.78)'); g.addColorStop(1, 'rgba(15,80,190,0.9)');
       ctx.fillStyle = g; ctx.fill();
       ctx.save(); ctx.clip();
-      // caustics + light shafts refracted through the moving surface
+      // caustics refracted through the moving surface
       ctx.globalCompositeOperation = 'lighter';
       for (let k = 0; k < 7; k++) {
         ctx.beginPath();
@@ -751,12 +751,6 @@ export class ReservoirEngine {
           x === CX - RXI ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
         }
         ctx.strokeStyle = `rgba(200,240,255,${0.10 - k * 0.011})`; ctx.lineWidth = 2; ctx.stroke();
-      }
-      for (let k = 0; k < 6; k++) {
-        const x = CX - RXI + 60 + k * 95 + Math.sin(this.t * 0.4 + k) * 20;
-        const gr = ctx.createLinearGradient(0, ys, 0, Y_BOTTOM);
-        gr.addColorStop(0, 'rgba(255,255,255,0.12)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(x, ys); ctx.lineTo(x + 18, ys); ctx.lineTo(x - 30, Y_BOTTOM); ctx.lineTo(x - 60, Y_BOTTOM); ctx.closePath(); ctx.fill();
       }
       ctx.globalCompositeOperation = 'source-over';
       // bubbles
