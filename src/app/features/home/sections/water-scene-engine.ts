@@ -7,14 +7,15 @@
  *   figures floating as buoys, the story written on the water.
  *
  * THE CYCLE (a real reservoir with level control):
- *   1. FILL  — the ring starts EMPTY; the pump fills it (water climbs the J
- *              and pours from the gooseneck) up to the HIGH float switch.
+ *   1. FILL  — the ring starts at its LOW switch (strainer submerged); the pump
+ *              fills it (water climbs the J and pours from the gooseneck, above
+ *              the top water level = air gap) up to the HIGH float switch.
  *   2. DROPS — five drops form at the left leg (Tate's law), each carrying a
  *              figure (6, 480 km+, 3400+, 15, 2018). Each one drains the
  *              ring, splashes, becomes a buoy, and launches a travelling wave
  *              along the surface; the wave raises the letters it passes —
  *              on the first cycle it is THE WAVE THAT MAKES THE LETTER APPEAR.
- *   3. HOLD  — the full set floats; the ring is empty.
+ *   3. HOLD  — the full set floats; the ring is back at LOW.
  *   4. SINK  — the buoys lose buoyancy and go under, one after another;
  *              then the pump refills the ring → back to 1.
  *
@@ -52,16 +53,51 @@ const LG = {
   tail: { x: u(372), y: u(1068) },            // J tail → rising main to the pump
 };
 const J_LINE = uu([[372, 1068], [440, 1010], [500, 930], [545, 840], [568, 740], [573, 640], [563, 540], [543, 440], [515, 345], [488, 268], [462, 222], [428, 207], [392, 214], [363, 236], [345, 255]]);
-/** OUTLET (sortie) = the LEFT tube: its mouth (y 362) is inside the reservoir, so water leaves while the
- *  surface is above it; the water below the mouth is dead storage, as in a real tank. */
-const LEG_LINE = uu([[300, 362], [296, 450], [292, 550], [298, 650], [312, 750], [328, 830], [337, 872], [337, 880]]);
-/** DRAIN (vidange) = the MIDDLE tube, raised into the reservoir (mouth y 418), CLOSED at its bottom
- *  by a gate valve + blind flange: it simply stands full of still water. */
-const DRAIN_LINE = uu([[424, 418], [424, 600], [424, 800], [424, 868]]);
-const OUT_MOUTH_Y = u(362), DRAIN_MOUTH_Y = u(418);
+/** OUTLET (sortie) = the LEFT tube. Its mouth (y 428) sits just above the reservoir floor, as in a real
+ *  tank: a sill keeps the settled sludge out, and a STRAINER (crépine) caps it. A quarter-turn valve on the
+ *  leg (VALVE_Y) opens only after the pump has stopped (fill-and-draw), and shuts at the LOW switch, which
+ *  keeps the strainer submerged (minimum submergence against vortex air entrainment). */
+const LEG_LINE = uu([[298, 428], [296, 450], [292, 550], [298, 650], [312, 750], [328, 830], [337, 872], [337, 880]]);
+/** DRAIN (vidange) = the MIDDLE tube. Its mouth (y 450) is flush with the reservoir floor at its lowest
+ *  point (x 424 ≈ the ellipse's bottom), and it is CLOSED at its foot by a gate valve + blind flange. */
+const DRAIN_LINE = uu([[424, 450], [424, 600], [424, 800], [424, 868]]);
+const OUT_MOUTH_Y = u(428), DRAIN_MOUTH_Y = u(450);
 const TUBE_R = u(34);                       // glass tube outer radius
+const STRAINER = { x: u(298), y: OUT_MOUTH_Y, h: u(28) };   // crépine on the outlet mouth (height in logo units)
+const LOW_Y = u(382);                       // LOW float switch: strainer top + margin
 const RING_IN = { cx: u(413.6), cy: u(273.4), rx: u(300), ry: u(189) };   // inner edge of the ring (fitted ellipse) = the reservoir
-const VALVE_Y = OUT_MOUTH_Y;                // the outlet has no valve: the flow starts at its mouth
+const VALVE_Y = u(700);                     // outlet valve (quarter-turn ball valve) on the left leg
+/**
+ * Level ↔ volume of the ring reservoir. The water fills the inner ellipse, so its free-surface width is
+ * w(y) = 2·rx·√(1 − ((y − cy)/ry)²) and the stored volume (per unit depth) is V(y) = ∫ w dy from the floor up.
+ * Equal volumes therefore make unequal level steps: the surface moves fast near the floor and the crown
+ * (narrow) and slowly at mid-height (wide) — for the pump's constant Q and for every drop drawn off.
+ * Level fraction L: y = ringBottom − (ringBottom − full)·L. The table is normalised so V(L = 1) = 1.
+ */
+const VOL_N = 240;
+const VOL_TAB: number[] = (() => {
+  const t: number[] = [], bot = 455, top = 290, cy = 273.4, ry = 189, floor = cy + ry;
+  const w = (y: number) => { const k = (y - cy) / ry; return k >= 1 ? 0 : 2 * 300 * Math.sqrt(1 - k * k); };
+  let acc = 0;
+  for (let y = floor; y > bot; y -= 0.5) acc += w(y) * 0.5;            // the shallow puddle below L = 0
+  t.push(acc);
+  for (let i = 1; i <= VOL_N; i++) {
+    const y0 = bot - (bot - top) * (i - 1) / VOL_N, y1 = bot - (bot - top) * i / VOL_N;
+    acc += 0.5 * (w(y0) + w(y1)) * (y0 - y1); t.push(acc);
+  }
+  const vMax = t[VOL_N];
+  return t.map(v => v / vMax);
+})();
+function volOf(L: number): number {
+  const f = clamp(L, 0, 1) * VOL_N, i = Math.min(VOL_N - 1, Math.floor(f));
+  return VOL_TAB[i] + (VOL_TAB[i + 1] - VOL_TAB[i]) * (f - i);
+}
+function levelOf(V: number): number {
+  if (V <= VOL_TAB[0]) return 0;
+  let lo = 0, hi = VOL_N;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (VOL_TAB[m] < V) lo = m; else hi = m; }
+  return clamp((lo + (V - VOL_TAB[lo]) / Math.max(1e-9, VOL_TAB[hi] - VOL_TAB[lo])) / VOL_N, 0, 1);
+}
 /** Chaikin smoothing — identical to the one used to shade the glass tubes of logo-glass.webp */
 function chaikin(l: [number, number][], it = 3): [number, number][] {
   for (let k = 0; k < it; k++) {
@@ -122,11 +158,12 @@ export class WaterSceneEngine {
   // cycle
   private phase: Phase = 'fill';
   private phaseT = 0;
-  private level = 0;                // the ring starts EMPTY
+  private level = 0;                // set to the LOW switch in the constructor
+  private vol = 0;                  // stored volume (normalised, V(HIGH… crown) = 1): the state; level follows from it
   private dropsDone = 0;
   private firstCycle = true;
   /** the pendant drop growing at the left leg (one at a time) and the ones already falling */
-  private pendant: { t: number; T: number; r: number; R: number; i: number } | null = null;
+  private pendant: { v: number; V: number; r: number; R: number; i: number } | null = null;
   private fallingFig: { y: number; vy: number; r: number; i: number }[] = [];
   private dripWait = 0;
   private pumpState = false;
@@ -155,6 +192,12 @@ export class WaterSceneEngine {
   /** surface level (0..1) at which the outlet mouth is reached */
   private readonly mouthLevel = (LG.ringBottom - OUT_MOUTH_Y) / (LG.ringBottom - LG.full);
   private readonly drainLevel = (LG.ringBottom - DRAIN_MOUTH_Y) / (LG.ringBottom - LG.full);
+  /** LOW float switch (strainer kept submerged) and HIGH float switch, as level fractions */
+  private readonly lowLevel = (LG.ringBottom - LOW_Y) / (LG.ringBottom - LG.full);
+  private readonly highLevel = 0.92;
+  /** water drawn toward the strainer while the outlet runs (2-D point sink: v ∝ 1/r) */
+  private sinkP: P[] = [];
+  private qOut = 0;                                // outlet discharge, normalised volume / s
   /** air-lift: compressed air released under each letter in turn lifts it out of the water */
   private liftT0 = -1;
   private lift: P[] = [];
@@ -190,7 +233,10 @@ export class WaterSceneEngine {
       return im;
     });
     this.caustA = this.causticTile(7); this.caustB = this.causticTile(23);
-    if (reduced) { this.level = 0.7; this.phase = 'hold'; this.firstCycle = false; this.legUpper = 1; this.drainFill = 1; }
+    // a reservoir in service is never empty: it opens at the LOW switch (strainer submerged), with the
+    // outlet column and the closed drain standing full; the pump then lifts it to HIGH
+    this.level = this.lowLevel; this.vol = volOf(this.lowLevel); this.legUpper = 1; this.drainFill = 1;
+    if (reduced) { this.level = 0.7; this.vol = volOf(0.7); this.phase = 'hold'; this.firstCycle = false; this.legUpper = 1; this.drainFill = 1; }
   }
 
   /** the line written above the letters: kicker, then "lead" (navy) / "accent" (brand orange) */
@@ -206,7 +252,8 @@ export class WaterSceneEngine {
   layout(W: number, vh: number) {
     const narrow = W < 768;
     this.W = W; this.vh = vh;
-    this.margin = clamp(W * 0.05, 16, 90);
+    // big screens: the scene keeps to a 1600 px frame centred like the rest of the site
+    this.margin = Math.max(clamp(W * 0.05, 16, 90), (W - 1600) / 2);
     const m = this.margin, gap = narrow ? 10 : clamp(W * 0.03, 20, 60);
     const ringSpan = LG.surf - LG.ringBottom;
     const wordAspect = LETTER_ASPECT.reduce((a, b) => a + b, 0) + LETTER_GAP.reduce((a, b) => a + b, 0);   // word width / height
@@ -531,28 +578,33 @@ export class WaterSceneEngine {
   private cycle(dt: number) {
     const n = Math.min(5, this.figures.length);
     if (this.phase === 'fill') {
-      // dripping (only one pendant drop forms at a time at the outlet)
-      // the drain valve opens once the ring is half full; drops can only form once the
-      // column released by the valve has run down to the outlet
-      // the outlet runs once the pump has stopped at HIGH and while the surface is above its mouth
-      if (!this.releasing && this.dropsDone < n && !this.pumpRun && this.level > this.mouthLevel + 0.02) this.releasing = true;
+      // FILL-AND-DRAW: the outlet valve opens only once the pump has stopped at HIGH, so the inlet
+      // never feeds the outlet directly; it shuts at the LOW switch (after the last figure).
+      if (!this.releasing && this.dropsDone < n && !this.pumpRun && this.level > this.lowLevel + 0.02) this.releasing = true;
       const atOutlet = this.legPath && this.legF >= this.legPath.length - 0.5 && this.legT <= this.sValve + 0.5;
-      if (!this.pendant && this.dropsDone < n && this.releasing && atOutlet && this.valve > 0.8) {
+      // Torricelli: the leg runs full down to the outlet, so the driving head is the drop from the free
+      // surface to the outlet end, Q = Cd·a·√(2g·h). Q is scaled so a figure drop takes ~0.85 s at HIGH;
+      // as the reservoir draws down, h falls and every drop takes a little longer to form.
+      const dV = (volOf(this.highLevel) - volOf(this.lowLevel)) / Math.max(1, n);   // each figure carries 1/n of the working volume
+      const hOut = (y: number) => Math.max(1, this.M(0, LG.drip.y)[1] - y);
+      this.qOut = this.releasing && atOutlet && this.valve > 0.8 ? (dV / 0.85) * Math.sqrt(hOut(this.levelY()) / hOut(this.levelYOf(this.highLevel))) : 0;
+      if (!this.pendant && this.dropsDone < n && this.qOut > 0) {
         this.dripWait -= dt;
-        if (this.dripWait <= 0) this.pendant = { t: 0, T: rand(0.75, 1.15), r: 2, R: this.dropR(this.dropsDone), i: this.dropsDone };
+        if (this.dripWait <= 0) this.pendant = { v: 0, V: dV, r: 2, R: this.dropR(this.dropsDone), i: this.dropsDone };
       }
       if (this.pendant) {
         const d = this.pendant;
-        d.t += dt;
-        const f = clamp(d.t / d.T, 0, 1);
-        d.r = d.R * (0.15 + 0.85 * (1 - (1 - f) * (1 - f)));
-        if (f >= 1) {                                         // pinch-off
+        const q = Math.min(this.qOut * dt, d.V - d.v);          // continuity: what leaves the ring grows the drop
+        d.v += q;
+        this.vol = Math.max(volOf(this.lowLevel), this.vol - q);
+        this.level = levelOf(this.vol);
+        d.r = d.R * Math.max(0.15, Math.cbrt(d.v / d.V));       // r ∝ V^(1/3)
+        if (d.v >= d.V - 1e-6) {                                 // pinch-off (Tate)
           const [, dy] = this.M(LG.drip.x, LG.drip.y);
           this.fallingFig.push({ y: dy + d.r * 0.95, vy: 30, r: d.r, i: d.i });
-          this.level = Math.max(this.mouthLevel, this.level - (0.92 - this.mouthLevel) / Math.max(1, n));
           this.dropsDone++;
           this.pendant = null;
-          this.dripWait = rand(0.05, 0.3);
+          this.dripWait = rand(0.08, 0.35);                     // the next neck needs a moment: drops never in lockstep
         }
       }
       if (this.dropsDone >= n) this.releasing = false;                      // last drop gone: shut the valve
@@ -570,7 +622,7 @@ export class WaterSceneEngine {
       d.vy += G * dt; d.y += d.vy * dt;
       if (d.y + d.r * 0.6 >= this.surfaceAt(dx)) {
         const big = clamp(d.r / 24, 1, 2.4);                       // momentum ∝ drop volume: bigger crown, more spray
-        this.wave.splash(dx, 700 * big, 30 * Math.sqrt(big));
+        this.wave.splash(dx, 430 * big, 34 * Math.sqrt(big));
         this.rings.push({ x: dx, t: 0, amp: 1 }, { x: dx, t: -0.15, amp: 0.7 });
         for (let k = 0; k < 18 * big; k++) { const a = -Math.PI / 2 + rand(-1.1, 1.1), sp = rand(110, 300) * Math.sqrt(big); this.parts.push({ x: dx + rand(-d.r, d.r) * 0.6, y: this.surfY - 2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: rand(1, 2.8) * Math.sqrt(big), life: 1 }); }
         this.packets.push({ x0: dx, t: 0, A: rand(7.5, 10) * Math.max(1, d.r / 30), dir: 1, reveal: -1 });
@@ -601,8 +653,11 @@ export class WaterSceneEngine {
     this.jPh += dt * Math.max(0, this.jV) * (this.pumpOn ? 1 : 0);
     const pouring = this.pumpOn && this.jFill >= 1;
     if (pouring && this.phase === 'fill') {
-      this.level = Math.min(1, this.level + 0.45 * dt);
-      if (this.level >= 0.92) this.pumpRun = false;
+      // the pump delivers a near-constant Q: dV/dt = Q, so the level climbs fast near the floor, slowly at
+      // mid-height where the ring is widest, and faster again toward the crown (dL/dt = Q / w(L))
+      this.vol = Math.min(volOf(1), this.vol + 0.36 * dt);
+      this.level = levelOf(this.vol);
+      if (this.level >= this.highLevel) this.pumpRun = false;
     }
     if (this.pumpOn !== this.pumpState) { this.pumpState = this.pumpOn; this.onPump?.(this.pumpOn); }
     if (pouring) {
@@ -615,12 +670,12 @@ export class WaterSceneEngine {
         if (Math.random() < 0.2) this.ringRip.push({ x: hit.x, t: 0, amp: 1 });
       }
     }
-    // closed drain, filled through its only opening: once the surface covers the mouth, water spills over the rim
-    // (weir: q ∝ head^1.5), falls down the dry tube onto the shut valve and the column rises from there; the trapped
+    // closed drain, filled through its only opening (flush with the floor): as soon as water covers the mouth it
+    // enters (orifice, q ∝ √head), falls down the dry tube onto the shut valve and the column rises from there; the trapped
     // air must leave through the same mouth, so the filling pulses ("glugging") and bubbles burst out into the ring
     const head = this.level - this.drainLevel;
     if (head > 0 && this.drainFill < 1) {
-      const q = Math.pow(clamp(head / 0.06, 0, 1), 1.5);
+      const q = Math.sqrt(clamp(head / 0.08, 0, 1));                       // submerged mouth: orifice, q ∝ √head
       const glug = 0.35 + 0.65 * Math.pow(Math.max(0, Math.sin(this.t * 10.5)), 2);
       this.drainIn = q * glug;
       this.drainFill = Math.min(1, this.drainFill + dt * 0.42 * this.drainIn);
@@ -631,8 +686,25 @@ export class WaterSceneEngine {
     } else this.drainIn = Math.max(0, this.drainIn - dt * 3);
     // drain leg — the valve is turned by hand-ish speed (~0.35 s)
     this.valve = clamp(this.valve + (this.releasing ? 1 : -1) * dt / 0.35, 0, 1);
-    if (this.level > 0.004) this.legUpper = Math.min(1, this.legUpper + dt * 1.6);          // ring water runs down to the shut valve
-    else if (this.valve > 0.2) this.legUpper = Math.max(0, this.legUpper - dt * 0.8);       // empty ring + open valve: it drains
+    if (this.level > this.mouthLevel + 0.01) this.legUpper = Math.min(1, this.legUpper + dt * 1.6);   // water above the strainer runs down to the shut valve
+    else if (this.valve > 0.2) this.legUpper = Math.max(0, this.legUpper - dt * 0.8);                // mouth uncovered + open valve: it drains
+    // point sink at the strainer: tracers drawn in radially, |v| = q / (π r) (2-D sink, continuity)
+    if (this.qOut > 0) {
+      const [sx, sy] = this.M(STRAINER.x, STRAINER.y - STRAINER.h * 0.5);
+      if (Math.random() < dt * 26) {
+        const an = rand(Math.PI * 1.05, Math.PI * 1.95), rr = rand(2.2, 4.5) * TUBE_R * s;
+        const y = Math.max(this.levelY() + 3, sy + Math.sin(an) * rr);
+        this.sinkP.push({ x: sx + Math.cos(an) * rr, y, vx: 0, vy: 0, r: rand(0.6, 1.3), life: 1 });
+      }
+    }
+    { const [sx, sy] = this.M(STRAINER.x, STRAINER.y - STRAINER.h * 0.5), R = TUBE_R * s;
+      for (const p of this.sinkP) {
+        const dx = sx - p.x, dy = sy - p.y, d = Math.hypot(dx, dy) || 1;
+        const v = (this.qOut > 0 ? 1 : 0.15) * 260 * R / Math.max(R, d) * (s / 0.4);   // v ∝ 1/r
+        p.x += (dx / d) * v * dt; p.y += (dy / d) * v * dt;
+        if (d < R * 0.9) p.life = 0;
+      }
+      this.sinkP = this.sinkP.filter(p => p.life > 0).slice(-60); }
     const g = G * 0.75 * s / 0.4;                                                             // free fall in the pipe (wall friction)
     if (this.valve > 0.25 && this.legUpper > 0.3) {
       this.legT = this.sValve; this.legTV = 0;
@@ -655,7 +727,8 @@ export class WaterSceneEngine {
 
   private pumpRun = true;
   private get pumpOn() { return this.pumpRun && this.phase === 'fill' && this.phaseT > 0.3; }
-  private levelY(): number { return this.M(0, LG.ringBottom - (LG.ringBottom - LG.full) * this.level)[1]; }
+  private levelY(): number { return this.levelYOf(this.level); }
+  private levelYOf(L: number): number { return this.M(0, LG.ringBottom - (LG.ringBottom - LG.full) * L)[1]; }
   /** drop font + radius: the drop is sized to carry its figure (number big, unit below) */
   private dropFont(): number { return this.W < 768 ? 15 : clamp(this.capH * 0.13, 21, 32); }
   private splitFig(v: string): [string, string] {
@@ -762,11 +835,14 @@ export class WaterSceneEngine {
     const box = { x: ix, y: iy, w: iw, h: ih };
     // riser: water front climbing / draining (free end at the front only)
     if (this.jPath && this.jFill > 0) { const jp = this.jPath; this.inBore(ctx, 0, box, g => this.tubeWater(g, jp, 0, this.jFill * jp.length, r, this.jPh * 1.2, this.jV > 0 && this.pumpOn, false, this.jFill < 1)); }
-    // outlet: from its mouth (continuous with the reservoir) down to the falling front; when it stops the tail falls too
-    if (this.legPath && this.legF > this.legT + 0.5) {
-      const lp = this.legPath;
-      this.inBore(ctx, 1, box, g => this.tubeWater(g, lp, this.legT, this.legF, r, this.legPh * 60 * s, true, this.legT > this.sValve + 0.5, this.legF < lp.length - 0.5));
+    // outlet: the column from the strainer down to the shut valve, then the column the valve releases
+    if (this.legPath) {
+      const lp = this.legPath, flowing = this.valve > 0.25 && this.legUpper > 0.3;
+      if (this.legUpper > 0) this.inBore(ctx, 1, box, g => this.tubeWater(g, lp, this.sValve * (1 - this.legUpper), this.sValve, r, this.legPh * 60 * s, flowing, this.legUpper < 1, false));
+      if (this.legF > this.legT + 0.5) this.inBore(ctx, 1, box, g => this.tubeWater(g, lp, this.legT, this.legF, r, this.legPh * 60 * s, true, this.legT > this.sValve + 0.5, this.legF < lp.length - 0.5));
+      this.drawValve(ctx, lp);
     }
+    this.drawStrainer(ctx);
     // closed drain: still water standing on the shut valve, then the real closure at its foot
     if (this.drainPath) {
       const dp = this.drainPath;
@@ -883,6 +959,8 @@ export class WaterSceneEngine {
       ctx.strokeStyle = `rgba(255,255,255,${a.toFixed(2)})`; ctx.lineWidth = 1; ctx.stroke();
     }
     for (const b of this.ringBub) { ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.fillStyle = 'rgba(240,250,255,0.6)'; ctx.fill(); }
+    ctx.fillStyle = 'rgba(235,250,255,0.55)';
+    for (const p of this.sinkP) { ctx.beginPath(); ctx.arc(p.x, p.y, p.r * Math.max(1, this.s / 0.4), 0, 7); ctx.fill(); }
     ctx.restore();
   }
 
@@ -939,6 +1017,69 @@ export class WaterSceneEngine {
     }
     ctx.fillStyle = 'rgba(235,250,255,0.95)';
     for (const p of this.jet) { ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); }
+  }
+
+  /** quarter-turn ball valve on the outlet leg: flanged body across the tube, stem outward, orange lever
+   *  (along the pipe = open, across = shut, foreshortened as it turns) */
+  private drawValve(ctx: CanvasRenderingContext2D, p: Path) {
+    const a = p.at(this.sValve), R = Math.max(5, TUBE_R * this.s);
+    ctx.save();
+    ctx.translate(a.x, a.y); ctx.rotate(Math.atan2(a.ty, a.tx));
+    const bw = R * 1.5, bh = R * 2.7;
+    ctx.fillStyle = '#8fa4b8';
+    for (const fx of [-bw * 0.62, bw * 0.62]) ctx.fillRect(fx - R * 0.16, -bh * 0.56, R * 0.32, bh * 1.12);   // flanges
+    const gr = ctx.createLinearGradient(0, -bh / 2, 0, bh / 2);
+    gr.addColorStop(0, '#5d9be0'); gr.addColorStop(0.4, '#2a6fc4'); gr.addColorStop(1, '#123f7a');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.roundRect(-bw / 2, -bh / 2, bw, bh, R * 0.3); ctx.fill();
+    ctx.strokeStyle = 'rgba(8,30,60,0.6)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.beginPath(); ctx.arc(0, 0, R * 0.55, 0, 7); ctx.fill();   // ball housing
+    const side = a.ty > 0 ? 1 : -1;                       // stem out to the left of the logo
+    const stemEnd = side * (bh / 2 + R * 0.55);
+    ctx.strokeStyle = '#c7d2dd'; ctx.lineWidth = Math.max(2, R * 0.28);
+    ctx.beginPath(); ctx.moveTo(0, side * bh / 2); ctx.lineTo(0, stemEnd); ctx.stroke();
+    const phi = (1 - this.valve) * Math.PI / 2, L = R * 2.6;
+    const lx = L * Math.cos(phi), ly = stemEnd + side * L * 0.3 * Math.sin(phi);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#c4570e'; ctx.lineWidth = Math.max(3, R * 0.5);
+    ctx.beginPath(); ctx.moveTo(0, stemEnd); ctx.lineTo(lx, ly); ctx.stroke();
+    ctx.strokeStyle = '#ff7a1a'; ctx.lineWidth = Math.max(2, R * 0.36); ctx.stroke();
+    ctx.fillStyle = '#ff9d55'; ctx.beginPath(); ctx.arc(lx, ly, Math.max(1.6, R * 0.26), 0, 7); ctx.fill();
+    ctx.fillStyle = '#4b5d70'; ctx.beginPath(); ctx.arc(0, stemEnd, Math.max(1.4, R * 0.2), 0, 7); ctx.fill();
+    ctx.restore();
+  }
+
+  /**
+   * Strainer (crépine) on the outlet mouth: a stainless perforated basket with a domed top, a little
+   * wider than the pipe (open area ≥ 2× the pipe bore keeps the entry velocity and head loss low).
+   * The part below the free surface is seen through the water.
+   */
+  private drawStrainer(ctx: CanvasRenderingContext2D) {
+    const s = this.s, [x, y0] = this.M(STRAINER.x, STRAINER.y), R = TUBE_R * s * 1.08, H = STRAINER.h * s;
+    const top = y0 - H;
+    ctx.save();
+    const body = new Path2D();
+    body.moveTo(x - R, y0); body.lineTo(x - R, top + R * 0.25);
+    body.quadraticCurveTo(x - R, top - R * 0.2, x, top - R * 0.28); body.quadraticCurveTo(x + R, top - R * 0.2, x + R, top + R * 0.25);
+    body.lineTo(x + R, y0); body.closePath();
+    const g = ctx.createLinearGradient(x - R, 0, x + R, 0);
+    g.addColorStop(0, 'rgba(110,128,146,0.95)'); g.addColorStop(0.3, 'rgba(236,242,247,0.95)'); g.addColorStop(0.6, 'rgba(170,184,198,0.95)'); g.addColorStop(1, 'rgba(92,108,126,0.95)');
+    ctx.fillStyle = g; ctx.fill(body);
+    // perforations (staggered rows)
+    ctx.save(); ctx.clip(body);
+    const hole = Math.max(0.7, R * 0.075), pitch = Math.max(2.4, R * 0.26);
+    ctx.fillStyle = 'rgba(30,60,95,0.55)';
+    for (let yy = top + pitch * 0.4, k = 0; yy < y0 - pitch * 0.3; yy += pitch * 0.87, k++)
+      for (let xx = x - R + pitch * (k % 2 ? 0.5 : 0.2); xx < x + R; xx += pitch) { ctx.beginPath(); ctx.arc(xx, yy, hole, 0, 7); ctx.fill(); }
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(40,58,78,0.7)'; ctx.lineWidth = 1; ctx.stroke(body);
+    // collar clamping it on the pipe end
+    ctx.fillStyle = '#7d8fa1'; ctx.fillRect(x - R * 1.06, y0 - R * 0.12, R * 2.12, R * 0.24);
+    // seen through the water: tint what lies below the surface
+    if (this.level > 0.003) {
+      const wl = this.levelY();
+      if (wl < y0) { ctx.save(); ctx.clip(body); ctx.fillStyle = 'rgba(30,130,225,0.32)'; ctx.fillRect(x - R - 2, Math.max(wl, top - R), R * 2 + 4, y0 - Math.max(wl, top - R) + 2); ctx.restore(); }
+    }
+    ctx.restore();
   }
 
   /**
