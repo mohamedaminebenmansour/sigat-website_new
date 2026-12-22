@@ -135,6 +135,24 @@ interface Fall { x: number; y: number; vy: number; r: number; big: boolean; }
 interface Buoy { i: number; x: number; y: number; vy: number; sink: number; }   // sink: −1 floating, else time it started sinking
 type Phase = 'fill' | 'drops' | 'hold' | 'sink';
 
+/** Tileable underwater caustic texture (focused light from a wavy surface): I ∝ 1 / (ε + |Σ cos(k·x)|), built once. */
+let causticTile: HTMLCanvasElement | null = null;
+function getCausticTile(): HTMLCanvasElement {
+  if (causticTile) return causticTile;
+  const N = 192, c = document.createElement('canvas'); c.width = c.height = N;
+  const g = c.getContext('2d')!, img = g.createImageData(N, N), K = (2 * Math.PI) / N;
+  const waves = [[3, 1, 0], [-1, 4, 1.3], [2, -3, 2.1], [5, 2, 0.7], [-4, -1, 2.9]];   // integer wave numbers → seamless tile
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    let sum = 0;
+    for (const [a, b, ph] of waves) sum += Math.cos(K * (a * x + b * y) + ph);
+    const v = Math.min(1, 0.06 / (0.05 + Math.abs(sum) * 0.5));
+    const i = (y * N + x) * 4;
+    img.data[i] = 225; img.data[i + 1] = 247; img.data[i + 2] = 255; img.data[i + 3] = Math.round(255 * v * v);
+  }
+  g.putImageData(img, 0, 0);
+  return (causticTile = c);
+}
+
 export class WaterSceneEngine {
   private ctx: CanvasRenderingContext2D;
   private dpr = 1;
@@ -929,24 +947,47 @@ export class WaterSceneEngine {
     const g = ctx.createLinearGradient(0, wl, 0, bot);
     g.addColorStop(0, 'rgba(150,222,255,0.62)'); g.addColorStop(0.25, 'rgba(60,165,240,0.72)'); g.addColorStop(1, 'rgba(14,92,196,0.86)');
     ctx.fillStyle = g; ctx.fill();
-    ctx.save(); ctx.clip();                                        // light lines ONLY under the surface
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = Math.max(1, 2.2 * s / 0.4);
-    for (let k = 0; k < 4; k++) {
-      const y0 = wl + (bot - wl) * (0.18 + k * 0.2);
-      ctx.beginPath();
-      for (let x = cx - rx; x <= cx + rx; x += 8) {
-        const y = y0 + Math.sin(x * 0.045 + this.ringPh * (1.1 + k * 0.3) + k * 2) * 3 + Math.sin(x * 0.11 - this.ringPh * 1.7) * 1.4;
-        x === cx - rx ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    ctx.save(); ctx.clip();                                        // everything below is UNDER the surface
+    // moving caustics: two layers of the focused-light pattern, drifting in different directions (speed grows with
+    // the inflow/outflow, so the light dances while water moves and calms when the tank is at rest)
+    const pat = ctx.createPattern(getCausticTile(), 'repeat');
+    if (pat) {
+      const stir = 0.35 + (this.pumpOn ? 0.9 : 0) + Math.min(1, this.qOut * 2) * 0.6, sc = Math.max(0.55, s / 0.4) * 0.9;
+      ctx.globalCompositeOperation = 'lighter';
+      for (let k = 0; k < 2; k++) {
+        const ph = this.ringPh * stir;
+        pat.setTransform(new DOMMatrix().translateSelf(cx + (k ? -ph * 23 : ph * 31), wl + (k ? ph * 11 : -ph * 7)).scaleSelf(sc * (k ? 1.37 : 1), sc * (k ? 0.82 : 0.6)));
+        ctx.globalAlpha = k ? 0.22 : 0.3;
+        ctx.fillStyle = pat; ctx.fillRect(cx - rx, wl - 4, rx * 2, bot - wl + 6);
       }
-      ctx.stroke();
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     }
+    // depth: light fades with the path length through the water (Beer–Lambert) → darker toward the floor
+    // and along the glass wall, where the eye looks through more water
+    const vg = ctx.createRadialGradient(cx, cy - ry * 0.25, 0, cx, cy - ry * 0.25, rx * 1.05);
+    vg.addColorStop(0, 'rgba(6,50,120,0)'); vg.addColorStop(0.72, 'rgba(6,50,120,0.06)'); vg.addColorStop(1, 'rgba(6,50,120,0.42)');
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(1, ry / rx); ctx.translate(-cx, -cy);
+    ctx.fillStyle = vg; ctx.fillRect(cx - rx * 1.1, cy - rx * 1.1, rx * 2.2, rx * 2.2); ctx.restore();
+    // just under the surface: the bright wavy underside of the free surface (total internal reflection band)
+    ctx.beginPath();
+    for (let x = cx - rx; x <= cx + rx; x += 4) x === cx - rx ? ctx.moveTo(x, surf(x) + 5) : ctx.lineTo(x, surf(x) + 5);
+    ctx.strokeStyle = 'rgba(210,244,255,0.22)'; ctx.lineWidth = 6; ctx.stroke();
     ctx.restore();
     // surface: bright meniscus line + a soft band beneath it
     ctx.beginPath();
     for (let x = cx - rx; x <= cx + rx; x += 4) x === cx - rx ? ctx.moveTo(x, surf(x)) : ctx.lineTo(x, surf(x));
     ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 1.8; ctx.stroke();
     ctx.translate(0, 3); ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 3; ctx.stroke(); ctx.translate(0, -3);
+    // sun glints: short bright dashes that travel with the surface waves (crest positions move at the phase speed)
+    ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 1.4; ctx.lineCap = 'round';
+    for (let k = 0; k < 9; k++) {
+      const x = cx - rx + ((k * 0.137 * rx * 2 + this.t * (18 + k * 3)) % (rx * 2)), a = Math.sin(this.t * (1.3 + k * 0.4) + k);
+      if (a < 0.35) continue;
+      const len = (6 + 10 * a) * Math.max(0.6, s / 0.4);
+      ctx.globalAlpha = (a - 0.35) * 1.4;
+      ctx.beginPath(); ctx.moveTo(x - len / 2, surf(x - len / 2) + 1.5); ctx.lineTo(x + len / 2, surf(x + len / 2) + 1.5); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
     for (const rp of this.ringRip) {
       const rad = 3 + rp.t * 70 * s / 0.4, a = 0.7 * (1 - rp.t / 1.2);
       ctx.beginPath(); ctx.ellipse(rp.x, wl + 1, rad, rad * 0.16, 0, 0, Math.PI * 2);
