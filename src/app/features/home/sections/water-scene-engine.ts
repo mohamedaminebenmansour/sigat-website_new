@@ -59,10 +59,10 @@ const J_LINE = uu([[372, 1068], [440, 1010], [500, 930], [545, 840], [568, 740],
  *  keeps the strainer submerged (minimum submergence against vortex air entrainment). */
 const LEG_LINE = uu([[298, 428], [296, 450], [292, 550], [298, 650], [312, 750], [328, 830], [337, 872], [337, 880]]);
 /** DRAIN (vidange) = the MIDDLE tube. It leaves the underside of the reservoir at its lowest point (x 424 ≈ the
- *  ellipse's bottom; mouth flush with the floor, y 450, hidden by the ring band), as in the official logo, and it
- *  is CLOSED at its foot by a gate valve + blind flange. */
+ *  ellipse's bottom; mouth flush with the floor, y 462), as in the official logo. Its throat through the ring band is
+ *  drawn cut open (`drawDrainThroat`), so the stored water visibly runs into it. CLOSED at its foot by a gate valve + blind flange. */
 const DRAIN_LINE = uu([[424, 522], [424, 600], [424, 800], [424, 868]]);   // seen from under the ring band down
-const OUT_MOUTH_Y = u(428), DRAIN_MOUTH_Y = u(450);
+const OUT_MOUTH_Y = u(428), DRAIN_MOUTH_Y = u(462);   // drain mouth = the reservoir's lowest point (inner ellipse bottom at x 424)
 const TUBE_R = u(34);                       // glass tube outer radius
 const STRAINER = { x: u(298), y: OUT_MOUTH_Y, h: u(28) };   // crépine on the outlet mouth (height in logo units)
 const LOW_Y = u(382);                       // LOW float switch: strainer top + margin
@@ -868,9 +868,41 @@ export class WaterSceneEngine {
         g.fillStyle = `rgba(255,255,255,${0.75 * this.drainIn})`; g.beginPath(); g.ellipse(q.x, q.y - 1, r * 0.9, r * 0.28, 0, 0, Math.PI * 2); g.fill();
       });
       if (this.drainFill > 0) this.inBore(ctx, 2, box, g => this.tubeWater(g, dp, top, dp.length, r, 0, false, this.drainFill < 1, false));
+      this.drawDrainThroat(ctx);
       this.drawDrainClosure(ctx, dp);
     }
     this.drawPour(ctx, r);
+  }
+
+  /** the drain's throat through the ring band, cut open: from the floor's lowest point (where the stored water
+   *  meets it) down to where the tube hangs below the band, so the water is continuous from the reservoir into the drain */
+  private drawDrainThroat(ctx: CanvasRenderingContext2D) {
+    const [x0, y0] = this.M(u(388), 0), [x1, y1] = this.M(u(460), 0);
+    const [, yTop] = this.M(0, DRAIN_MOUTH_Y - u(3)), [, yBot] = this.M(0, DRAIN_LINE[0][1] + u(6));
+    void y0; void y1;
+    const w = x1 - x0, cx = (x0 + x1) / 2, h = yBot - yTop, s = this.s;
+    ctx.save();
+    // glass walls of the throat (cut section: lighter glass than the band, crisp edges)
+    ctx.fillStyle = 'rgba(190,232,255,0.55)'; ctx.fillRect(x0 - 3 * s, yTop, w + 6 * s, h);
+    const wet = this.level > 0.003;
+    if (wet) {
+      const g = ctx.createLinearGradient(x0, 0, x1, 0);
+      g.addColorStop(0, 'rgba(22,110,210,0.95)'); g.addColorStop(0.35, 'rgba(70,170,245,0.92)'); g.addColorStop(1, 'rgba(18,96,196,0.95)');
+      ctx.fillStyle = g; ctx.fillRect(x0, yTop, w, h);
+      // still water standing in a closed pipe: only a slow shimmer, no streaks
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = 'rgba(200,240,255,0.18)';
+      ctx.fillRect(cx - w * 0.28 + Math.sin(this.t * 0.9) * w * 0.04, yTop, w * 0.12, h);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = Math.max(1, 2 * s);
+    ctx.beginPath(); ctx.moveTo(x0, yTop); ctx.lineTo(x0, yBot); ctx.moveTo(x1, yTop); ctx.lineTo(x1, yBot); ctx.stroke();
+    ctx.strokeStyle = 'rgba(8,60,140,0.6)'; ctx.lineWidth = Math.max(1, 1.2 * s);
+    ctx.beginPath(); ctx.moveTo(x0 - 3 * s, yTop); ctx.lineTo(x0 - 3 * s, yBot); ctx.moveTo(x1 + 3 * s, yTop); ctx.lineTo(x1 + 3 * s, yBot); ctx.stroke();
+    // the floor outlet: a small rounded entry where the reservoir floor meets the throat (no lip into the water)
+    ctx.beginPath(); ctx.ellipse(cx, yTop + 1, w / 2 + 3 * s, Math.max(2, w * 0.09), 0, 0, Math.PI);
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = Math.max(1, 1.4 * s); ctx.stroke();
+    ctx.restore();
   }
 
   /** water inside a glass tube between arclengths s0..s1, with foam streaks and a meniscus at the front */
