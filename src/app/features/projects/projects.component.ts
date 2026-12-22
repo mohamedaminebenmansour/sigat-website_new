@@ -27,7 +27,7 @@ type Filter = 'all' | 'ongoing' | 'done';
   template: `
     <app-projects-tap-hero [count]="projects.length" [regions]="regions" />
 
-    <section class="pj-net">
+    <section class="pj-net" id="projects-list">
       <div class="hx-container">
         <header class="hx-head pj-net__head hx-reveal" hxReveal>
           <p class="hx-eyebrow hx-eyebrow--light">{{ 'pj_net_kicker' | translate }}</p>

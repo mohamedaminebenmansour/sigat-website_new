@@ -35,10 +35,10 @@ import {
           </h1>
           <p class="hx-hero__sub">{{ 'hx_hero_sub' | translate }}</p>
           <div class="hx-hero__ctas">
-            <a routerLink="/contact" class="hx-btn hx-btn--primary">
+            <a routerLink="/contact" [queryParams]="{ type: 'client' }" class="hx-btn hx-btn--primary">
               {{ 'hx_hero_cta_primary' | translate }} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
             </a>
-            <a routerLink="/projects" class="hx-btn hx-btn--ghost">{{ 'hx_hero_cta_secondary' | translate }}</a>
+            <a routerLink="/projects" fragment="projects-list" class="hx-btn hx-btn--ghost">{{ 'hx_hero_cta_secondary' | translate }}</a>
           </div>
         </div>
 
