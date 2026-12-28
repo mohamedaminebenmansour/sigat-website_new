@@ -1,0 +1,1 @@
+var a=[{labelKey:"home_stat_projects",value:6,suffix:"",icon:"fa-solid fa-diagram-project"},{labelKey:"home_stat_pipelines",value:480,suffix:"km+",icon:"fa-solid fa-water"},{labelKey:"home_stat_connections",value:3400,suffix:"+",icon:"fa-solid fa-house-chimney"},{labelKey:"home_stat_reservoirs",value:15,suffix:"",icon:"fa-solid fa-database"}];export{a};
