@@ -31,6 +31,9 @@ RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]
 
+# A missing script, style or picture is a real 404 (never the home page in its place)
+RewriteRule \.(js|css|json|webp|png|jpe?g|svg|ico|mp4|woff2?)$ - [R=404,L]
+
 # Every other URL (/contact, /projects/3, ...) is handled by Angular
 RewriteRule ^ index.html [L]
 

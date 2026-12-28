@@ -10,6 +10,8 @@ section and every page. The animations must look physically right to a hydraulic
 - Angular 18 standalone components (no NgModules), Tailwind 3, ngx-translate (fr default, en, ar = RTL, zh = Simplified Chinese, Noto Sans SC).
 - `npx ng build` — must pass. Per-component style budget is 12 kB, so put large CSS in `src/styles/hydro.css`.
 - `npm start` runs the dev server.
+- **Before every deployment: `node scripts/check-pages.mjs`** (after `ng build`; owner's rule: all pages must be validated). Opens every sitemap page in 4 languages + phone, clicks the menu, simulates a server failure. The deploy workflow runs it too and checks the live site after the upload. New pages must be in `public/sitemap.xml` to be covered. Set `PLAYWRIGHT_DIR` if playwright-core is not installed locally.
+- Page files are preloaded in the background and a failed page load is retried with a message (`src/app/core/resilience/page-loading.ts`): the Ooredoo server sometimes answers 502.
 - `npm ci` installs from the committed `package-lock.json`; after adding a dependency, commit the updated lock file.
 - Initial bundle budget is 500 KiB (shown as 512 kB). Keep heavy data and CSS out of it: the site search loads
   project/expertise data on first focus, and Leaflet's CSS is a separate `leaflet.css` loaded by `project-map`.

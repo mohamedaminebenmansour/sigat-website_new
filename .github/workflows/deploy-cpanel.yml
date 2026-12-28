@@ -33,6 +33,9 @@ jobs:
       - name: Build
         run: npx ng build
 
+      - name: Check that every page works (a broken page stops the deployment)
+        run: node scripts/check-pages.mjs
+
       - name: Prerender every page for Google (headless Chrome)
         run: node scripts/prerender.mjs
 
@@ -40,6 +43,8 @@ jobs:
         run: cp public/.htaccess dist/sigat-website/browser/.htaccess
 
       - name: Upload to cPanel by FTP
+        id: upload
+        continue-on-error: true   # the hosting sometimes does not answer: tried again below
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
@@ -48,3 +53,21 @@ jobs:
           local-dir: ./dist/sigat-website/browser/
           # The FTP account's home folder is already /home/sigatbu1/public_html
           server-dir: ./
+
+      - name: Wait for the hosting
+        if: steps.upload.outcome == 'failure'
+        run: sleep 90
+
+      - name: Upload to cPanel by FTP (second try)
+        if: steps.upload.outcome == 'failure'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./dist/sigat-website/browser/
+          # The FTP account's home folder is already /home/sigatbu1/public_html
+          server-dir: ./
+
+      - name: Check every page on the live site
+        run: node scripts/check-pages.mjs --live

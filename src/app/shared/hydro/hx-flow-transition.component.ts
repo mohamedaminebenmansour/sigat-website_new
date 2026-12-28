@@ -1,5 +1,6 @@
 import { Component, DestroyRef, ElementRef, inject } from '@angular/core';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router } from '@angular/router';
+import { navigationDone } from '../../core/resilience/page-loading';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 /** Resolves when the water curtain fully covers the screen (null = no curtain). */
@@ -46,6 +47,7 @@ export class HxFlowTransitionComponent {
     let first = true;
 
     router.events.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe(e => {
+      if (e instanceof NavigationEnd) navigationDone();
       if (reduce) return;
       if (e instanceof NavigationStart) {
         const nextPath = e.url.split(/[?#]/)[0];
