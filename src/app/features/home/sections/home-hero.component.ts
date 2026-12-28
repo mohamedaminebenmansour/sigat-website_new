@@ -1,18 +1,34 @@
-import { AfterViewInit, Component, ElementRef, OnDestroy, ViewChild, inject } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, QueryList, ViewChild, ViewChildren, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { HydroTicker } from '../../../shared/hydro/hydro-ticker.service';
 import {
-  Bubbles, Droplets, WaveSurface, clamp, drawWater, fitCanvas, lerp, rand, smooth
+  Bubbles, Droplets, GRAVITY, WaveSurface, clamp, drawWater, fitCanvas, lerp, rand, smooth
 } from '../../../shared/hydro/hydro-physics';
 
 /**
  * CHAPTER 01 — LA SOURCE
- * Sticky hero: the site video sits behind a live water surface. Scrolling
+ * Sticky hero: a gallery of SIGAT's own sites (short silent clips and photos, `SLIDES`) sits behind a live
+ * water surface. A slide changes by a DROP: it falls under gravity, and where it hits the water the next
+ * picture opens as a circle from the impact. Thumbnails, captions, pause, swipe; "Voir le film" plays the
+ * full film with sound in a dialog. Only the current clip and the next one are loaded. Scrolling
  * raises the water level until the headline is submerged and the second
  * message appears "underwater", flowing seamlessly into the next chapter.
  * Pointer: move across the surface to make waves, click/tap to drop water.
  */
+interface Slide { id: string; title: string; text: string; clip?: string; film?: string; }
+const HERO = 'assets/media/hero/';
+/** clips are cut from the owner's films; no close-ups of visitors */
+const SLIDES: readonly Slide[] = [
+  { id: 'khalfallah', title: 'hx_proj_1_title', text: 'hx_gal_1', clip: 'loop-khalfallah.mp4', film: 'sigat-film-720.mp4' },
+  { id: 'station', title: 'hx_proj_1_title', text: 'hx_gal_2' },
+  { id: 'hajeb', title: 'hx_proj_2_title', text: 'hx_gal_3', clip: 'loop-hajeb.mp4', film: 'film-hajeb-720.mp4' },
+  { id: 'equipe', title: 'hx_proj_1_title', text: 'hx_gal_4' },
+  { id: 'visite', title: 'hx_proj_1_title', text: 'hx_gal_5', clip: 'loop-visite.mp4', film: 'film-visite-720.mp4' },
+];
+const PHOTO_TIME = 7;              // s a photo stays (a clip stays for its own length)
+const DROP_H = 330;                // px the slide-changing drop falls
+
 @Component({
   selector: 'app-home-hero',
   standalone: true,
@@ -20,11 +36,19 @@ import {
   template: `
     <section #track class="hx-hero" id="ch-source" data-chapter="01">
       <div #stage class="hx-hero__stage"
-           (pointermove)="onMove($event)" (pointerdown)="onDown($event)" (pointerleave)="lastPtr = null">
-        <video #vid class="hx-hero__video" muted loop playsinline preload="metadata"
-               poster="assets/media/hero/sigat-film-poster.webp" aria-hidden="true">
-          <source src="assets/media/hero/sigat-film-720.mp4" type="video/mp4" />
-        </video>
+           (pointermove)="onMove($event)" (pointerdown)="onDown($event)" (pointerleave)="lastPtr = null" (pointerup)="onUp($event)">
+        <div class="hg" aria-hidden="true">
+          @for (s of slides; track s.id; let i = $index) {
+            @if (loaded().has(i)) {
+              <div class="hg__s" [class.is-cur]="i === cur()" [class.is-prev]="i === prev()" [style.--x]="hitX + 'px'" [style.--y]="hitY + 'px'">
+                <img class="hx-hero__video" [src]="hero + 'gal-' + s.id + '-1280.webp'" [attr.srcset]="srcset(s)" sizes="100vw" alt="" decoding="async" [attr.fetchpriority]="i ? null : 'high'" />
+                @if (s.clip && motion) {
+                  <video #clip class="hx-hero__video" [attr.data-i]="i" [muted]="true" loop playsinline preload="auto" [src]="hero + s.clip"></video>
+                }
+              </div>
+            }
+          }
+        </div>
         <div class="hx-hero__shade" aria-hidden="true"></div>
 
         <div class="hx-hero__copy">
@@ -50,6 +74,35 @@ import {
           <p>{{ 'hx_hero_deep_text' | translate }}</p>
         </div>
 
+        <div class="hg-bar" role="group" [attr.aria-label]="'hx_gal_label' | translate">
+          <div class="hg-cap">
+            <p><b>{{ slides[cur()].title | translate }}</b><span>{{ slides[cur()].text | translate }}</span></p>
+            @if (slides[cur()].film) {
+              <button type="button" class="hg-film" (click)="openFilm()"><i class="fa-solid fa-play" aria-hidden="true"></i> {{ 'hx_gal_film' | translate }}</button>
+            }
+          </div>
+          <div class="hg-nav">
+            @for (s of slides; track s.id; let i = $index) {
+              <button type="button" class="hg-th" [class.is-on]="i === cur()" [attr.aria-current]="i === cur() ? 'true' : null"
+                      [attr.aria-label]="(s.title | translate) + ' : ' + (s.text | translate)" (click)="go(i)">
+                <img [src]="hero + 'gal-' + s.id + '-320.webp'" alt="" decoding="async" />
+                @if (s.clip) { <i class="fa-solid fa-play" aria-hidden="true"></i> }
+                <span class="hg-th__p" aria-hidden="true"></span>
+              </button>
+            }
+            @if (motion) {
+              <button type="button" class="hg-pause" (click)="toggle()" [attr.aria-label]="(paused() ? 'hx_gal_play' : 'hx_gal_pause') | translate">
+                <i class="fa-solid" [class.fa-pause]="!paused()" [class.fa-play]="paused()" aria-hidden="true"></i>
+              </button>
+            }
+          </div>
+        </div>
+
+        <dialog #dlg class="hg-dlg" (close)="filmClosed()" (click)="$event.target === dlg && dlg.close()" [attr.aria-label]="slides[cur()].title | translate">
+          @if (film(); as f) { <video [src]="hero + f" controls autoplay playsinline></video> }
+          <button type="button" class="hg-dlg__x" (click)="dlg.close()" [attr.aria-label]="'media_close' | translate"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        </dialog>
+
         <div class="hx-hero__cue" aria-hidden="true">
           <span class="hx-hero__hint">{{ 'hx_hero_hint' | translate }}</span>
           <span class="hx-hero__drop"></span>
@@ -64,7 +117,22 @@ export class HomeHeroComponent implements AfterViewInit, OnDestroy {
   @ViewChild('track', { static: true }) track!: ElementRef<HTMLElement>;
   @ViewChild('stage', { static: true }) stage!: ElementRef<HTMLElement>;
   @ViewChild('cv', { static: true }) cv!: ElementRef<HTMLCanvasElement>;
-  @ViewChild('vid', { static: true }) vid!: ElementRef<HTMLVideoElement>;
+  @ViewChild('dlg', { static: true }) dlg!: ElementRef<HTMLDialogElement>;
+  @ViewChildren('clip') clips!: QueryList<ElementRef<HTMLVideoElement>>;
+
+  readonly hero = HERO;
+  readonly slides = SLIDES;
+  readonly motion = !this.ticker.reducedMotion;
+  readonly cur = signal(0);
+  readonly prev = signal(-1);
+  readonly paused = signal(false);
+  readonly film = signal<string | null>(null);
+  readonly loaded = signal<ReadonlySet<number>>(new Set([0]));
+  hitX = 0;
+  hitY = 0;
+  private stay = 0;                // s spent on the current slide
+  private falling: { to: number; t: number } | null = null;
+  private down: { x: number; y: number } | null = null;
 
   private readonly wave = new WaveSurface({ columns: 140, speed: 360, stiffness: 9, damping: 1.1 });
   private readonly drops = new Droplets();
@@ -80,15 +148,62 @@ export class HomeHeroComponent implements AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     this.wave.swell = 5;
-    // Angular does not reflect the muted attribute; autoplay needs it set.
-    const v = this.vid.nativeElement;
-    v.muted = true;
-    if (!this.ticker.reducedMotion) v.play().catch(() => undefined);
     this.off = this.ticker.register(this.track.nativeElement, dt => this.tick(dt));
   }
 
   ngOnDestroy(): void {
     this.off?.();
+  }
+
+  srcset(s: Slide): string {
+    const b = `${HERO}gal-${s.id}`;
+    return `${b}-768.webp 768w, ${b}-1280.webp 1280w` + (s.clip ? '' : `, ${b}.webp 1620w`);
+  }
+
+  /** let a drop fall; the slide opens when it reaches the water */
+  go(to: number, fall = DROP_H * 0.45): void {
+    if (this.falling || to === this.cur()) return;
+    this.load(to);
+    if (!this.motion) { this.show(to); return; }
+    this.hitX = this.w * rand(0.52, 0.72);
+    const y = this.surfaceY(this.hitX);
+    this.drops.spawn(this.hitX, y - fall, 0, 0, 6.5);
+    this.falling = { to, t: Math.sqrt((2 * fall) / GRAVITY) };
+  }
+
+  private show(to: number): void {
+    this.hitY = this.surfaceY(this.hitX);
+    this.prev.set(this.cur());
+    this.cur.set(to);
+    this.stay = 0;
+    this.load((to + 1) % SLIDES.length);
+  }
+
+  private load(i: number): void {
+    if (!this.loaded().has(i)) this.loaded.update(s => new Set(s).add(i));
+  }
+
+  toggle(): void { this.paused.update(v => !v); }
+
+  openFilm(): void { this.film.set(SLIDES[this.cur()].film ?? null); this.dlg.nativeElement.showModal(); }
+  filmClosed(): void { this.film.set(null); }
+
+  /** the slide show runs with the shared clock: pauses with it off screen, under water, or during the film */
+  private gallery(dt: number, p: number): void {
+    const hold = this.paused() || !!this.film() || p > 0.6;
+    let clip: HTMLVideoElement | undefined;
+    for (const { nativeElement: v } of this.clips) {
+      const on = +v.dataset['i']! === this.cur();
+      if (on) clip = v;
+      if (on && !hold) { if (v.paused) { v.muted = true; v.play().catch(() => undefined); } }
+      else if (!v.paused) v.pause();
+    }
+    if (this.falling && (this.falling.t -= dt) <= 0) { const { to } = this.falling; this.falling = null; this.show(to); }
+    if (!hold) this.stay += dt;
+    const T = clip?.duration || PHOTO_TIME;
+    this.stage.nativeElement.style.setProperty('--t', clamp(this.stay / T, 0, 1).toFixed(3));
+    if (this.stay > 1.5) this.load((this.cur() + 1) % SLIDES.length);
+    if (!hold && !this.falling && this.stay > T - 0.7) this.go((this.cur() + 1) % SLIDES.length, DROP_H);
   }
 
   private progress(): number {
@@ -124,6 +239,7 @@ export class HomeHeroComponent implements AfterViewInit, OnDestroy {
     }
 
     if (dt > 0) {
+      this.gallery(dt, p);
       this.wave.step(dt);
       this.drops.step(dt, this.surfaceY, this.wave, h);
       this.bubbles.step(dt, this.surfaceY, this.wave);
@@ -171,9 +287,19 @@ export class HomeHeroComponent implements AfterViewInit, OnDestroy {
     this.lastPtr = { x: p.x, y: p.y, t: now };
   }
 
+  onUp(e: PointerEvent): void {
+    const d = this.down; this.down = null;
+    if (!d || e.pointerType === 'mouse') return;
+    const dx = e.clientX - d.x;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(e.clientY - d.y) * 1.5) return;
+    const fwd = (dx < 0) !== (document.documentElement.dir === 'rtl');
+    this.go((this.cur() + (fwd ? 1 : SLIDES.length - 1)) % SLIDES.length);
+  }
+
   onDown(e: PointerEvent): void {
+    this.down = { x: e.clientX, y: e.clientY };
     if (this.ticker.reducedMotion) return;
-    if ((e.target as HTMLElement).closest('a,button')) return;
+    if ((e.target as HTMLElement).closest('a,button,dialog')) return;
     const p = this.local(e);
     if (p.y < this.surfaceY(p.x) - 10) {
       // Above water: release a drop that falls under gravity.

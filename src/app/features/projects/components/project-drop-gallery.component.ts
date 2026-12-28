@@ -29,7 +29,6 @@ interface Transition { from: number; to: number; x: number; y: number; t: number
     <section class="dg" [attr.aria-label]="'project_gallery' | translate">
       <!-- the reading (white) goes under the surface into the deep gallery, and rises again into the light dossier -->
       <app-hx-wave-edge color="#ffffff" back="#2f8fe0" [flip]="true" />
-      <app-hx-wave-edge color="#eaf5fd" back="#2f8fe0" />
       <div class="hx-container">
         <header class="hx-head dg__head">
           <p class="hx-eyebrow hx-eyebrow--light">{{ 'project_gallery' | translate }}</p>

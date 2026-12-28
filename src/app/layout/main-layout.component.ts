@@ -21,8 +21,7 @@ const LAST_SECTION_COLOR: Record<string, string> = {
   '/careers': '#eaf5fd', // careers ends on light water
   '/partnerships': '#eaf5fd', // partnerships too
   '/hse': '#eaf5fd', // HSE ends on light water
-  '/legal': '#eaf5fd', // legal too
-  '/media': '#eaf5fd' // media ends on light water
+  '/legal': '#eaf5fd' // legal too
 };
 
 @Component({

@@ -39,7 +39,7 @@ section and every page. The animations must look physically right to a hydraulic
 
 ### Home (`src/app/features/home/home.component.ts`)
 Story: **where SIGAT's water comes from**, shown as a real installation.
-1. `sections/home-hero.component.ts`: sticky video. Wave-equation water rises with scroll. Below it is the page's only pipe joint.
+1. `sections/home-hero.component.ts`: sticky **gallery** (`SLIDES`: 3 silent clips + 2 photos cut from the owner's folder; `hg-*`). A drop falls and the next slide opens as a circle from its impact point; thumbnails, pause, swipe, "Voir le film" = full film with sound in a `<dialog>`. Media in `assets/media/hero/` (`loop-*.mp4`, `film-*-720.mp4`, `gal-*.webp`); `.gitignore` blocks other mp4 files, so add an exception for new ones. Wave-equation water rises with scroll. Below it is the page's only pipe joint.
 2. `sections/home-water-scene.component.ts` + `sections/water-scene-engine.ts` (the owner's favourite design, **no photo**). The cycle is **FILL → DROPS → HOLD → SINK**:
    - the logo is `public/assets/brand/logo-glass.webp` (830×1111): the **owner's empty-glass logo** (Gemini image), its baked transparency checkerboard removed by matting: checker model fitted on the background; blue-chroma shape mask, smoothed; ring outline = two fitted ellipses (rim smoothed along the ring); tube interiors rebuilt along each tube (the checker was rendered refracted through the glass). The **middle tube was raised into the reservoir** (mouth y 418) using its own rim/body texture. Geometry (`LG`, `J_LINE`, `LEG_LINE`, `TUBE_R`, `RING_IN`, `VALVE_Y`) is measured in that image's pixels and scaled by `U = 1055/830` into logo units — if the logo image changes, re-measure these. **All water is drawn live**: ring water (clipped to `RING_IN`, the fitted inner ellipse), riser column, outlet and drain columns, pour jet. Tube water is drawn wider than the tube and trimmed by the **bore masks** `public/assets/brand/logo-bore.png` (R = riser, G = outlet, B = drain; glass silhouette minus the wall, measured on the logo) via `inBore()`, so it always fills the whole bore up to the real tube ends; free fronts get a meniscus (`tubeWater(..., freeStart, freeEnd)`). Regenerate the masks if the logo image changes;
    - big screens: the scene keeps to a 1600 px frame (`margin`, `.ws__story` right edge);
@@ -94,12 +94,12 @@ SIGAT's own film + photos only (`core/media/media.service.ts`; captions `media_<
 
 ### Project detail (`features/projects/project-detail.component.ts`, `/projects/:id`)
 **This page is for reading ONE project. Never add project-to-project navigation.**
-1. `components/project-pipe-hero.component.ts`: the project photo inside a PE100 pipe bore. This is the page's only pipe joint.
+1. `components/project-pipe-hero.component.ts`: you run through a part-full PE main toward the daylight (2.1 s, true perspective: radius = K/z), the mouth opens onto the full-bleed site photo, and the water becomes the hero's pool (#0b4c91 = the joint's `fillAbove`). No PN/SDR marking (not known per project).
 2. Reading: the owner's `project-story` accordion with `[showGallery]="false"`. A `[storyAside]` **ring** (`.pc`) holds the project's general photo inside a thick light-blue ring, with orange markers on its left rim for location, period, client, category and scope. On laptop+ the ring bleeds off the right edge.
 3. `components/project-drop-gallery.component.ts`: "the drop reveals". **Pass it a stable array** (a `computed`).
 4. Dossier (`.ds`), from the owner's mockup: a mosaic (big photo, 2×2 orange metric cells, photos) on the left and a tall map on the right. Clicking a mosaic photo opens it in the gallery via `openPhoto(i)`.
-5. CTA over `assets/media/projects/cta-dam.webp` (owner-generated).
-- **Hand-offs (one water story, no extra pipes):** story (white) → gallery `.dg`: a flipped `app-hx-wave-edge` (white over the deep blue) = going under the surface; gallery (#0b4c91 → #0a3d73 → #0b4c91) → dossier: a wave edge rising into light water; `.ds` is #eaf5fd; the CTA photo emerges from #eaf5fd through `.pd-cta::before` (fade, no hard line); CTA ends navy → footer joint.
+5. CTA. **Dossier and CTA share one background** (owner): `.pd-end__bg` = `cta-dam.webp`, sticky behind both. Figures grid: orange frame, near-black inner cross (owner).
+- **Hand-offs (one water story, no extra pipes):** story (white) → gallery `.dg`: a flipped `app-hx-wave-edge` (white over the deep blue) = going under the surface; gallery (#0b4c91 → #0a3d73 → #0b4c91) → dossier starts on #0b4c91 and clears onto the dam picture; CTA ends navy → footer joint.
 
 ### Contact (`features/contact/contact.component.ts`)
 SIGAT's work is ~70 % pipe installation, so the page shows **how a water main is laid**, then connects the visitor.
@@ -109,6 +109,8 @@ SIGAT's work is ~70 % pipe installation, so the page shows **how a water main is
    **One door, five routes:** the visitor picks client / supplier / subcontractor / partner / job; each gets its own step-2/3 fields (`FIELDS`), side panel "what happens next", and mailbox (`CONTACT_ROUTES`, subject tag `[SIGAT·<tag>]`). `/contact?type=partner` (or `?type=job&role=j_engineer`) preselects. Delivery: POST to `FORM_ENDPOINT` if set, otherwise a pre-written `mailto:`. Consent checkbox links `/legal#privacy`; honeypot field.
 4. `components/contact-office.component.ts` (`.co`, dark blue card), 5. map (`.cm`, `#eaf5fd` = `LAST_SECTION_COLOR['/contact']`).
 - Trust / process / featured-project / CTA banner were removed from the page (the installation sequence replaces them).
+
+**The Media page was removed (owner);** `/media` redirects to Home.
 
 ### Partnerships / HSE / Careers / Legal
 - All use `app-page-hero` + `pg-*` blocks (`hydro.css`). Every CTA routes to the contact form with the right `?type=`.
@@ -121,6 +123,7 @@ SIGAT's work is ~70 % pipe installation, so the page shows **how a water main is
 - Projects page has a references table (`components/projects-references.component.ts`, `.rf`) from `Project.amount` / `Project.status`.
 
 ### About
+**The impeller values section was removed from About (owner: it is already on Home).** Mission + vision are centred cards under a glass drop (`mv-*`). The notes below describe the component as used on Home.
 `features/about/about.component.ts`. Values = `components/values-impeller.component.{ts,html,scss}` (`vi-*`; readout card reuses the global `vp__panel`). Layers: back canvas (pool + drawn spiral current) → `public/assets/vortex.webp` → fixed shadow → `public/assets/impeller.webp` (SVG fallback on image error) → fixed glare → spray canvas → 5 value droplets (safety, quality, sustainability, responsibility, environment — no Engagement), free-floating on an orbit outside the tips, positioned only (never rotated) so labels stay upright. Both images were cut from the owner's two Gemini renders (impeller alone / impeller + water) by matting; the water is the difference outside the impeller, so it only reaches ~1.15 × tip radius (the source frame cropped it). **Rotation is counter-clockwise** (`DIR = -1`): the artwork's tips hook clockwise, so CCW makes them backward-curved. Periods follow a free vortex: impeller 9 s < vortex 15 s < droplets 28 s. Hover eases that droplet to `HOVER_DRIFT`, scale 1.08; followers queue (min angular gap) and re-space by a spring; the orbit radius is clamped so droplets never reach the tips. Tunables exported at the top of the `.ts` (`IMPELLER_SPEED`, `VORTEX_SPEED`, `DROPLET_ORBIT_SPEED`, `ORBIT_RADIUS_PERCENT`, …); `[blendWhite]` = multiply for white-background art. `values-pump` stays on Home only. Its discharge pipe leaves the section sideways. Section id is `values` (Home links to `/about#values`).
 
 ### Real content (Dec 2026)

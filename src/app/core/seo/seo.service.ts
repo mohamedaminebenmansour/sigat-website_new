@@ -24,7 +24,7 @@ export function pageUrl(path: string, lang: string): string {
   return SITE_ORIGIN + p + (lang && lang !== 'fr' ? `?lang=${lang}` : '');
 }
 
-const PAGES = ['home', 'about', 'expertise', 'projects', 'hse', 'partnerships', 'careers', 'legal', 'contact', 'media'];
+const PAGES = ['home', 'about', 'expertise', 'projects', 'hse', 'partnerships', 'careers', 'legal', 'contact'];
 
 /**
  * Per-page <title>, meta description and Open Graph tags, in the active language.

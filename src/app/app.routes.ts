@@ -64,10 +64,7 @@ export const routes: Routes = [
         path: 'partnerships',
         loadComponent: () => import('./features/partnerships/partnerships.component').then(m => m.PartnershipsComponent)
       },
-      {
-        path: 'media',
-        loadComponent: () => import('./features/media/media.component').then(m => m.MediaComponent)
-      },
+      { path: 'media', redirectTo: 'home', pathMatch: 'full' },   // page removed: its films are on Home
       {
         path: 'careers',
         loadComponent: () => import('./features/careers/careers.component').then(m => m.CareersComponent)

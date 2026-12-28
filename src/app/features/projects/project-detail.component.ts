@@ -35,7 +35,7 @@ interface Fact { key: string; value?: string; valueKey?: string; c: string; s: s
   template: `
     @if (project(); as p) {
       <app-project-pipe-hero [p]="p" />
-      <app-wave-pipe class="hx-joint" [height]="90" [amplitude]="22" [phase]="0.8" fillAbove="#eaf7fe" fillBelow="#ffffff" />
+      <app-wave-pipe class="hx-joint" [height]="90" [amplitude]="22" [phase]="0.8" fillAbove="#0b4c91" fillBelow="#ffffff" />
 
       <!-- 2 · reading -->
       <div class="pd-story">
@@ -59,6 +59,13 @@ interface Fact { key: string; value?: string; valueKey?: string; c: string; s: s
       @if (gallery().length) {
         <app-project-drop-gallery [sources]="gallery()" [title]="p.title" />
       }
+
+      <!-- 4 + 5 · one picture pinned behind the dossier and the call to action -->
+      <div class="pd-end">
+      <picture class="pd-end__bg" aria-hidden="true">
+        <source media="(max-width: 767px)" srcset="assets/media/projects/cta-dam-768.webp" />
+        <img src="assets/media/projects/cta-dam.webp" alt="" loading="lazy" decoding="async" />
+      </picture>
 
       <!-- 4 · dossier: mosaic + figures | map -->
       <section class="ds">
@@ -102,10 +109,6 @@ interface Fact { key: string; value?: string; valueKey?: string; c: string; s: s
 
       <!-- 5 · call to action -->
       <section class="pd-cta">
-        <picture>
-          <source media="(max-width: 767px)" srcset="assets/media/projects/cta-dam-768.webp" />
-          <img src="assets/media/projects/cta-dam.webp" alt="" loading="lazy" decoding="async" />
-        </picture>
         <div class="hx-container pd-cta__copy">
           <p class="hx-eyebrow hx-eyebrow--light">{{ 'pd_cta_kicker' | translate }}</p>
           <h2 class="hx-h2 hx-display">{{ 'pd_cta_title' | translate }}</h2>
@@ -115,6 +118,7 @@ interface Fact { key: string; value?: string; valueKey?: string; c: string; s: s
           </div>
         </div>
       </section>
+      </div>
     } @else {
       <div class="flex min-h-[50vh] items-center justify-center py-20 text-center">
         <div>
@@ -165,7 +169,7 @@ export class ProjectDetailComponent {
     ];
     const n = rows.length;
     return rows.map((r, i) => {
-      const a = ((215 - (70 * i) / Math.max(1, n - 1)) * Math.PI) / 180; // first fact at the top
+      const a = ((222 - (84 * i) / Math.max(1, n - 1)) * Math.PI) / 180; // first fact at the top
       return { ...r, c: Math.cos(a).toFixed(4), s: Math.sin(a).toFixed(4) };
     });
   });

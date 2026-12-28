@@ -8,7 +8,6 @@ export const NAV_LINKS: NavigationLink[] = [
   { path: '/hse', label: 'nav_hse' },
   { path: '/partnerships', label: 'nav_partnerships', isCta: true },
   { path: '/careers', label: 'nav_careers' },
-  { path: '/media', label: 'nav_media' },
   { path: '/contact', label: 'nav_contact' }
 ];
 
