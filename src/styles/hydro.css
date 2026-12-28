@@ -754,70 +754,11 @@ html[lang^='zh'] .hx-eyebrow { letter-spacing: .08em; }
 .nw__card:hover .nw__photo img { transform: scale(1.06); }
 .nw__chip { position: absolute; left: .9rem; top: .9rem; padding: .32rem .7rem; border-radius: 999px; font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; background: rgba(4, 41, 79, .65); backdrop-filter: blur(6px); }
 
-/* the works, as a running schematic */
-.nw__schema { position: relative; display: block; padding: .7rem .9rem .55rem; background: linear-gradient(180deg, #06305e, #052648); border-block: 1px solid rgba(160, 210, 255, .14); }
-.nw__schema svg { display: block; width: 100%; height: clamp(84px, 8vw, 112px); overflow: visible; }   /* drawn at a fixed height, centred */
-.nw__cap { display: block; margin-top: .35rem; font-size: .72rem; font-weight: 600; letter-spacing: .04em; color: #9fd6ff; }
 .nw__body { display: grid; gap: .35rem; padding: 1rem 1.2rem 1.2rem; }
 .nw__title { font-size: clamp(1.05rem, 1.5vw, 1.25rem); font-weight: 700; line-height: 1.3; }
 .nw__loc, .nw__client { font-size: .85rem; color: rgba(210, 233, 255, .82); }
 .nw__client b { font-weight: 700; color: #fff; margin-inline-end: .25rem; }
 .nw__more { margin-top: .2rem; font-size: .85rem; font-weight: 600; color: #9fd6ff; display: inline-flex; gap: .4rem; align-items: center; }
-
-/* schematic palette (engineering drawing on the dark plate) */
-.s-soil { fill: #2c2218; }
-.s-ground { stroke: #6fa043; stroke-width: 3; }
-.s-shaft { fill: #1f1a15; stroke: #8a8f96; stroke-width: 2; }
-.s-cover { fill: #9aa8b4; }
-.s-rung { stroke: #c2d4e2; stroke-width: 1.4; }
-.s-pipe { stroke: #8a8f96; stroke-width: 22; stroke-linecap: round; }
-.s-sewage { stroke: #5b8fb8; stroke-width: 10; stroke-linecap: round; fill: #5b8fb8; }
-.s-dash { fill: none; stroke: rgba(255, 255, 255, .8); stroke-width: 2; stroke-dasharray: 8 14; stroke-linecap: round; }
-.s-feed { stroke: #1d8f8a; stroke-width: 9; }
-.s-pump { fill: #1a66c4; stroke: #8ec8f4; stroke-width: 1.5; }
-.s-imp { stroke: #e8f2f8; stroke-width: 2; stroke-linecap: round; fill: none; }
-.s-vessel { fill: #0d3b6e; stroke: #8ec8f4; stroke-width: 2; }
-.s-membrane { fill: none; stroke: #cfe6ff; stroke-width: 2; stroke-dasharray: 3 2; }
-.s-salt { fill: #f5f1e3; }
-.s-brine { stroke: #1d8f8a; stroke-width: 8; }
-.s-perm { fill: none; stroke: #6cc6ff; stroke-width: 8; stroke-linejoin: round; }
-.s-river { fill: #1d6dc6; }
-.s-deck, .s-trough { fill: #b9c1c9; }
-.s-pier { fill: #9aa3ad; }
-.s-arch { fill: none; stroke: #9aa3ad; stroke-width: 5; }
-.s-canal { fill: #3aa0f0; }
-.s-road { fill: #2c3440; }
-.s-lane { stroke: #f2f2f2; stroke-width: 1.6; stroke-dasharray: 12 12; fill: none; }
-.s-base { fill: #7d6a52; }
-.s-dimain { fill: #1a66c4; stroke: #8ec8f4; stroke-width: 1.5; }
-.s-core { fill: #6cc6ff; }
-.s-conc { fill: #8a8f96; }
-.s-duct { fill: #ff7a1a; }
-.s-duct2 { fill: none; stroke: #ffb27a; stroke-width: 1.5; }
-.s-di { fill: #1a66c4; stroke: #8ec8f4; stroke-width: 1.5; }
-.s-water { fill: #3aa0f0; }
-.s-stem { stroke: #c2d4e2; stroke-width: 3; }
-.s-gauge { fill: #e8eef3; stroke: #9fb1c2; stroke-width: 1.5; }
-.s-needle { stroke: #d32f2f; stroke-width: 1.8; stroke-linecap: round; }
-.s-hub { fill: #333; }
-.s-tank { fill: none; stroke: #8ec8f4; stroke-width: 2; }
-.s-lvl { fill: #3aa0f0; }
-
-/* motion: idle until the branch is open */
-.fl { animation: nw-dash 1.1s linear infinite paused; }
-.fl--rev { animation-direction: reverse; }
-@keyframes nw-dash { to { stroke-dashoffset: -22; } }
-.spin { animation: nw-spin .5s linear infinite paused; }
-@keyframes nw-spin { to { transform: rotate(360deg); } }
-.salt { animation: nw-salt 2.5s linear infinite paused; }
-@keyframes nw-salt { from { transform: translateX(-10px); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } to { transform: translateX(120px); opacity: 0; } }
-.pulse { transform-box: fill-box; transform-origin: center; animation: nw-pulse 1.4s ease-in-out infinite paused; }
-@keyframes nw-pulse { 50% { transform: scale(.7); opacity: .6; } }
-.ndl { transform: rotate(-120deg); transition: transform 1.6s cubic-bezier(.3, .7, .2, 1) 1s; }
-.lvl { transform-box: fill-box; transform-origin: bottom; transform: scaleY(.25); transition: transform 3s ease-out 1.2s; }
-.nw__row.is-on .fl, .nw__row.is-on .spin, .nw__row.is-on .salt, .nw__row.is-on .pulse { animation-play-state: running; }
-.nw__row.is-on .ndl { transform: rotate(35deg); }
-.nw__row.is-on .lvl { transform: scaleY(.85); }
 
 @media (max-width: 767px) {
   .nw { --tee: 74px; }

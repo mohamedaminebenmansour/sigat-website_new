@@ -136,6 +136,9 @@ export class ExpertiseHubComponent implements AfterViewInit, OnDestroy {
   private glass: PipeRun[] = [];
   private builtW = 0;
   private layer?: HTMLCanvasElement;
+  private dropWob = 0;                    // lead drop: n = 2 shape mode
+  private dropWobV = 0;
+  private dropLastV = 0;
 
   ngAfterViewInit(): void {
     this.levels = this.items().map((_, i) => (i === 0 ? HIGH : LOW));
@@ -202,6 +205,7 @@ export class ExpertiseHubComponent implements AfterViewInit, OnDestroy {
     t.remaining = t.live;
     run.u = () => t.V;
     this.tr = t;
+    this.dropLastV = 0;
     this.active.set(j);
     this.hit.set(-1);
   }
@@ -222,7 +226,7 @@ export class ExpertiseHubComponent implements AfterViewInit, OnDestroy {
       this.stepTransfer(dt);
     }
     this.paintLevels();
-    this.draw(W);
+    this.draw(W, dt);
   }
 
   private stepTransfer(dt: number): void {
@@ -272,7 +276,7 @@ export class ExpertiseHubComponent implements AfterViewInit, OnDestroy {
     });
   }
 
-  private draw(W: number): void {
+  private draw(W: number, dt = 0): void {
     const cv = this.pipes.nativeElement;
     const ctx = prepCanvas(cv, W, W);
     if (!ctx) return;
@@ -303,49 +307,95 @@ export class ExpertiseHubComponent implements AfterViewInit, OnDestroy {
       lc.globalCompositeOperation = 'source-over';
     }
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(L, 0, 0); ctx.restore();
-    this.drawLeadDrop(ctx, t);
+    this.drawLeadDrop(ctx, t, dt);
     for (const g of this.glass) g.drawWater(ctx);   // glass glints over the water
   }
 
   /**
-   * The first water out of the valve is a drop: a bead with a round nose that fills the bore and pulls the
-   * column behind it (the neck tapers into the slug). It rides the front at the column's speed, stretches a
-   * little with it (inertia vs. surface tension), and slips into the receiving reservoir at the wall.
+   * The first water out of the valve is a drop, made of the same glass-clear water as the drop at the centre.
+   * It broke off the front when the valve kicked the column, runs just ahead of it, and is the first water to
+   * slip into the receiving reservoir. Optics, lit from the upper left like the centre drop: clear core
+   * (thin water), deeper blue toward the edge (Beer–Lambert) with a Fresnel-bright rim, a sharp specular +
+   * soft sheen on the lit side, and the light focused through the drop as a bright crescent on the far side.
+   * The glass pipe magnifies it across its axis (cylindrical lens), so it reads a little wider than the bore.
+   * Shape: stretched by its speed; its n = 2 shape mode (damped, ω 14 rad/s) rings when the column
+   * accelerates or brakes. A thin wet film links it to the column, and it sheds a few tiny beads.
    */
-  private drawLeadDrop(ctx: CanvasRenderingContext2D, t: Transfer): void {
+  private drawLeadDrop(ctx: CanvasRenderingContext2D, t: Transfer, dt: number): void {
     const R = t.run.R, len = t.run.len;
     const v = Math.min(1, t.V / (t.col.Vs || 1));
-    // the drop runs just ahead of the column: it broke off the front when the valve kicked the water out
-    const s = Math.min(len, t.head + R * (0.6 + 1.6 * v));
-    const fade = Math.min(1, (len - s) / (1.2 * R)) * Math.min(1, t.head / (2 * R));
-    if (fade <= 0.02 || t.closed && t.head >= len) return;
-    const p = t.run.at(s);
-    const r = R * 0.92;                                         // round head, just inside the glass
-    const Lt = r * (2.5 + 0.7 * v);                             // stretched by its speed (inertia vs. surface tension)
-    const ang = Math.atan2(p.ty, p.tx);
+    if (dt > 0) {
+      const acc = (v - this.dropLastV) / dt;
+      this.dropLastV = v;
+      this.dropWobV += (-196 * this.dropWob - 2 * 0.16 * 14 * this.dropWobV - acc * 0.9) * dt;
+      this.dropWob = Math.max(-0.22, Math.min(0.22, this.dropWob + this.dropWobV * dt));
+    }
+    const s = Math.min(len, t.head + R * (1.6 + 2.6 * v));
+    const fade = Math.min(1, (len - s) / (1.4 * R)) * Math.min(1, t.head / (2 * R));
+    if (fade <= 0.02 || (t.closed && t.head >= len)) return;
+    const p = t.run.at(s), q = t.run.at(Math.max(0, t.head));
+    const ang = Math.atan2(p.ty, p.tx), ca = Math.cos(ang), sa = Math.sin(ang);
+    // light from the upper left, in the drop's own frame (x along the flow, y across it)
+    const LX = -0.6 * ca - 0.8 * sa, LY = 0.6 * sa - 0.8 * ca;
+    const w = 1 + this.dropWob;
+    const r = R * 1.5 / Math.sqrt(w);                            // head radius: a bead magnified by the glass pipe (cylindrical lens)
+    const Lt = r * (2.3 + 0.7 * v) * w;                          // head → tail, stretched by speed
+
     ctx.save();
     ctx.globalAlpha = fade;
+    // wet film between the column and the drop: a thin bright line along the bore
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(p.x - p.tx * Lt * 0.8, p.y - p.ty * Lt * 0.8);
+    ctx.lineWidth = Math.max(1, R * 0.35); ctx.strokeStyle = 'rgba(120, 205, 250, .45)'; ctx.stroke();
+    ctx.lineWidth = Math.max(0.6, R * 0.12); ctx.strokeStyle = 'rgba(255, 255, 255, .7)'; ctx.stroke();
+
     ctx.translate(p.x, p.y); ctx.rotate(ang);
-    // teardrop: round head at the front (x = 0), concave flanks closing to a point at the back (x = −Lt)
-    const d = Lt - r, th = Math.acos(r / d);                    // tangent points from the tail onto the head circle
+    // tiny beads shed into the wake (fixed pattern advected with the drop: they trail and fade)
+    for (let k = 0; k < 3; k++) {
+      const bx = -Lt - r * (0.9 + k * 1.1) - ((t.head * 0.15 + k * 7) % (r * 1.2)), by = (k - 1) * r * 0.45;
+      ctx.beginPath(); ctx.arc(bx, by, r * (0.22 - k * 0.05), 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(190, 235, 255, ${(0.75 - k * 0.2) * v})`; ctx.fill();
+    }
+
+    const d = Lt - r, th = Math.acos(Math.min(0.98, r / d));
     const ax = -r - r * Math.cos(th), ay = r * Math.sin(th);
     const body = new Path2D();
     body.moveTo(-Lt, 0);
-    body.quadraticCurveTo((-Lt + ax) / 2, -ay * 0.45, ax, -ay);
+    body.quadraticCurveTo((-Lt + ax) / 2, -ay * 0.4, ax, -ay);
     body.arc(-r, 0, r, Math.PI + th, Math.PI - th);
-    body.quadraticCurveTo((-Lt + ax) / 2, ay * 0.45, -Lt, 0);
+    body.quadraticCurveTo((-Lt + ax) / 2, ay * 0.4, -Lt, 0);
     body.closePath();
-    const g = ctx.createLinearGradient(0, -r, 0, r);              // lit from above (Beer–Lambert: thicker = deeper blue)
-    g.addColorStop(0, 'rgba(173, 233, 253, .96)');
-    g.addColorStop(0.45, 'rgba(79, 179, 255, .95)');
-    g.addColorStop(1, 'rgba(21, 101, 192, .96)');
+
+    // soft halo of light the drop throws through the glass
+    ctx.shadowColor = 'rgba(79, 179, 255, .55)'; ctx.shadowBlur = r * 1.6;
+    const g = ctx.createRadialGradient(-r + LX * r * 0.35, LY * r * 0.35, r * 0.1, -r, 0, r * 1.25);
+    g.addColorStop(0, 'rgba(236, 250, 255, .55)');               // clear core: little water to look through
+    g.addColorStop(0.55, 'rgba(120, 205, 250, .72)');
+    g.addColorStop(0.88, 'rgba(37, 132, 222, .9)');              // deeper toward the edge
+    g.addColorStop(1, 'rgba(21, 101, 192, .95)');
     ctx.fillStyle = g; ctx.fill(body);
-    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255, 255, 255, .85)'; ctx.stroke(body);
-    // specular highlight on the nose and a caustic on the far side
-    ctx.beginPath(); ctx.ellipse(-r * 0.95, -r * 0.42, r * 0.5, r * 0.22, -0.25, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255, 255, 255, .9)'; ctx.fill();
-    ctx.beginPath(); ctx.arc(-r * 0.55, r * 0.5, r * 0.16, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(220, 245, 255, .7)'; ctx.fill();
+    ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+
+    ctx.save(); ctx.clip(body);
+    // focused light: bright crescent on the side away from the light
+    ctx.beginPath(); ctx.ellipse(-r - LX * r * 0.5, -LY * r * 0.5, r * 0.62, r * 0.3, Math.atan2(-LY, -LX) + Math.PI / 2, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(220, 248, 255, .55)'; ctx.fill();
+    // reflected sky along the lit flank, up the tail
+    ctx.beginPath(); ctx.moveTo(-Lt * 0.92, LY * r * 0.12);
+    ctx.quadraticCurveTo(-r * 1.4, LY * r * 0.75, -r + LX * r * 0.2, LY * r * 0.85);
+    ctx.lineWidth = r * 0.22; ctx.strokeStyle = 'rgba(255, 255, 255, .35)'; ctx.stroke();
+    ctx.restore();
+
+    // Fresnel rim: bright, thin
+    ctx.lineWidth = Math.max(0.8, r * 0.12); ctx.strokeStyle = 'rgba(255, 255, 255, .9)'; ctx.stroke(body);
+    ctx.lineWidth = Math.max(0.5, r * 0.06); ctx.strokeStyle = 'rgba(21, 101, 192, .55)';
+    ctx.beginPath(); ctx.arc(-r, 0, r * 0.94, Math.atan2(-LY, -LX) - 1, Math.atan2(-LY, -LX) + 1); ctx.stroke();
+    // specular: soft sheen + sharp glint on the lit side of the head
+    const hx = -r + LX * r * 0.5, hy = LY * r * 0.5;
+    ctx.beginPath(); ctx.ellipse(hx, hy, r * 0.42, r * 0.2, Math.atan2(LY, LX) + Math.PI / 2, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255, 255, 255, .55)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(hx + LX * r * 0.08, hy + LY * r * 0.08, r * 0.14, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff'; ctx.fill();
     ctx.restore();
   }
 }
