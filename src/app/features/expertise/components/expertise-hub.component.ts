@@ -303,6 +303,49 @@ export class ExpertiseHubComponent implements AfterViewInit, OnDestroy {
       lc.globalCompositeOperation = 'source-over';
     }
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(L, 0, 0); ctx.restore();
+    this.drawLeadDrop(ctx, t);
     for (const g of this.glass) g.drawWater(ctx);   // glass glints over the water
+  }
+
+  /**
+   * The first water out of the valve is a drop: a bead with a round nose that fills the bore and pulls the
+   * column behind it (the neck tapers into the slug). It rides the front at the column's speed, stretches a
+   * little with it (inertia vs. surface tension), and slips into the receiving reservoir at the wall.
+   */
+  private drawLeadDrop(ctx: CanvasRenderingContext2D, t: Transfer): void {
+    const R = t.run.R, len = t.run.len;
+    const v = Math.min(1, t.V / (t.col.Vs || 1));
+    // the drop runs just ahead of the column: it broke off the front when the valve kicked the water out
+    const s = Math.min(len, t.head + R * (0.6 + 1.6 * v));
+    const fade = Math.min(1, (len - s) / (1.2 * R)) * Math.min(1, t.head / (2 * R));
+    if (fade <= 0.02 || t.closed && t.head >= len) return;
+    const p = t.run.at(s);
+    const r = R * 0.92;                                         // round head, just inside the glass
+    const Lt = r * (2.5 + 0.7 * v);                             // stretched by its speed (inertia vs. surface tension)
+    const ang = Math.atan2(p.ty, p.tx);
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.translate(p.x, p.y); ctx.rotate(ang);
+    // teardrop: round head at the front (x = 0), concave flanks closing to a point at the back (x = −Lt)
+    const d = Lt - r, th = Math.acos(r / d);                    // tangent points from the tail onto the head circle
+    const ax = -r - r * Math.cos(th), ay = r * Math.sin(th);
+    const body = new Path2D();
+    body.moveTo(-Lt, 0);
+    body.quadraticCurveTo((-Lt + ax) / 2, -ay * 0.45, ax, -ay);
+    body.arc(-r, 0, r, Math.PI + th, Math.PI - th);
+    body.quadraticCurveTo((-Lt + ax) / 2, ay * 0.45, -Lt, 0);
+    body.closePath();
+    const g = ctx.createLinearGradient(0, -r, 0, r);              // lit from above (Beer–Lambert: thicker = deeper blue)
+    g.addColorStop(0, 'rgba(173, 233, 253, .96)');
+    g.addColorStop(0.45, 'rgba(79, 179, 255, .95)');
+    g.addColorStop(1, 'rgba(21, 101, 192, .96)');
+    ctx.fillStyle = g; ctx.fill(body);
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255, 255, 255, .85)'; ctx.stroke(body);
+    // specular highlight on the nose and a caustic on the far side
+    ctx.beginPath(); ctx.ellipse(-r * 0.95, -r * 0.42, r * 0.5, r * 0.22, -0.25, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255, 255, 255, .9)'; ctx.fill();
+    ctx.beginPath(); ctx.arc(-r * 0.55, r * 0.5, r * 0.16, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(220, 245, 255, .7)'; ctx.fill();
+    ctx.restore();
   }
 }
